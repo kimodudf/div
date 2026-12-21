@@ -1,1 +1,1555 @@
-xx
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desain 3D Gerobak Kontainer — Ubah Dimensi Real-Time</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js r128 (cdnjs) & OrbitControls (jsDelivr) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <style>
+        html, body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f8fafc;
+            user-select: none;
+            -webkit-font-smoothing: antialiased;
+        }
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+        }
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(71, 85, 105, 0.85);
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+        }
+        input[type="range"].amber-thumb::-webkit-slider-thumb { background: #fbbf24; }
+        input[type="range"].emerald-thumb::-webkit-slider-thumb { background: #34d399; }
+        input[type="number"] {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            color: #f8fafc;
+            border-radius: 6px;
+            padding: 2px 5px;
+            font-size: 11px;
+            font-weight: 600;
+            text-align: right;
+            width: 56px;
+            outline: none;
+        }
+        input[type="number"]:focus {
+            border-color: #38bdf8;
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .pill-label {
+            position: fixed;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            white-space: nowrap;
+            z-index: 15;
+            transition: opacity 0.12s ease;
+        }
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+    </style>
+</head>
+<body>
+
+    <!-- Wadah Render 3D Three.js -->
+    <div id="canvas-container"></div>
+
+    <!-- Wadah Label Info 3D Projected 2D -->
+    <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+    <!-- HUD Ringkas Pojok Kiri Atas -->
+    <div class="fixed top-3 left-3 z-20 max-w-[82vw] sm:max-w-md glass-panel rounded-2xl px-3.5 py-2.5 flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/40 text-sky-300 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V6a2 2 0 012-2h12a2 2 0 012 2v2M4 8h16M4 8l1 10a2 2 0 002 2h10a2 2 0 002-2l1-10M9 12h6"/>
+            </svg>
+        </div>
+        <div class="min-w-0">
+            <h1 class="text-xs sm:text-sm font-bold text-white leading-tight truncate">
+                Gerobak Kontainer 3D — Parametrik
+            </h1>
+            <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] font-semibold">
+                <span id="hud-dims" class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">200×80×200 cm</span>
+                <span id="hud-slope" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">Atap 11.3°</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notifikasi Toast Salin Spek -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200">
+        Spesifikasi berhasil disalin ke clipboard!
+    </div>
+
+    <!-- Panel Kontrol Kanan (Default TERBUKA di desktop) -->
+    <aside id="right-panel" class="fixed top-3 right-3 z-30 w-76 sm:w-80 max-h-[calc(100vh-88px)] flex flex-col glass-panel rounded-2xl transition-all duration-200" style="width: 316px;">
+        <!-- Header Panel -->
+        <div class="px-3.5 py-2.5 border-b border-slate-700/80 flex items-center justify-between shrink-0">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Studio Desain Kontainer</span>
+            <button id="btn-close-panel" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700/60 transition" title="Lipat Panel">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- 3 Tab Navigasi -->
+        <div class="grid grid-cols-3 gap-1 p-1.5 border-b border-slate-700/60 text-[10px] font-bold shrink-0">
+            <button data-tab="dimensi" class="tab-btn py-1.5 px-1 rounded-lg bg-sky-500 text-white transition">Dimensi</button>
+            <button data-tab="bukatutup" class="tab-btn py-1.5 px-1 rounded-lg text-slate-300 hover:bg-slate-800 transition">Buka/Tutup</button>
+            <button data-tab="tampilan" class="tab-btn py-1.5 px-1 rounded-lg text-slate-300 hover:bg-slate-800 transition">Tampilan</button>
+        </div>
+
+        <!-- Konten Tab (Scrollable) -->
+        <div class="p-3 overflow-y-auto space-y-3 text-[11px]">
+            <!-- TAB 1: DIMENSI (DEFAULT AKTIF) -->
+            <div id="tab-dimensi" class="tab-pane space-y-3">
+                <!-- Preset Ukuran Cepat -->
+                <section class="space-y-1.5">
+                    <h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Preset Ukuran Cepat</h2>
+                    <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+                        <button data-preset="mini" class="preset-btn py-1.5 px-2 rounded-lg font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 transition">Mini 150×70×195</button>
+                        <button data-preset="standar" class="preset-btn py-1.5 px-2 rounded-lg font-bold bg-sky-500 text-white border border-sky-400 transition">Standar 200×80×200</button>
+                        <button data-preset="besar" class="preset-btn py-1.5 px-2 rounded-lg font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 transition">Besar 240×90×210</button>
+                        <button data-preset="jumbo" class="preset-btn py-1.5 px-2 rounded-lg font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 transition">Jumbo 300×100×220</button>
+                    </div>
+                </section>
+
+                <!-- Kelompok 1: Ukuran Utama Kontainer -->
+                <section class="bg-slate-800/50 border border-sky-500/30 rounded-xl p-2.5 space-y-2.5">
+                    <h2 class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Ukuran Utama Kontainer (cm)</h2>
+                    <div id="dims-group-main" class="space-y-2"></div>
+                </section>
+
+                <!-- Kelompok 2: Meja, Rak Kaca & Rak Atas -->
+                <section class="bg-slate-800/50 border border-emerald-500/30 rounded-xl p-2.5 space-y-2.5">
+                    <h2 class="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Meja, Rak Kaca & Rak Atas</h2>
+                    <div id="dims-group-rack" class="space-y-2"></div>
+                    <div id="live-rack-split" class="text-[9px] font-semibold text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-lg px-2 py-1 text-center">
+                        Rak Kaca: 24 cm (30%) | Meja Penjual: 56 cm (70%)
+                    </div>
+                </section>
+
+                <!-- Kelompok 3: Meja Pelanggan & Lubang Kompor -->
+                <section class="bg-slate-800/50 border border-amber-500/30 rounded-xl p-2.5 space-y-2.5">
+                    <h2 class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Meja Pelanggan & Lubang Kompor</h2>
+                    <div id="dims-group-stove" class="space-y-2"></div>
+                    <div id="live-counter-cm" class="text-[9px] font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-lg px-2 py-1 text-center">
+                        Tinggi Meja Pelanggan: 20 cm (10% dari Tb)
+                    </div>
+                </section>
+
+                <!-- Ringkasan Otomatis (Tukang) -->
+                <section class="bg-slate-900/70 border border-slate-600/60 rounded-xl p-2.5 space-y-1.5">
+                    <h2 class="text-[10px] font-bold uppercase tracking-wider text-yellow-300">Ringkasan Otomatis (Tukang)</h2>
+                    <div id="summary-card" class="grid grid-cols-2 gap-x-2 gap-y-1 text-[10px] text-slate-200"></div>
+                </section>
+
+                <!-- Tombol Aksi Dimensi -->
+                <div class="grid grid-cols-2 gap-1.5">
+                    <button id="btn-reset-dims" class="py-2 rounded-xl font-semibold text-[10px] bg-slate-700 hover:bg-slate-600 text-white border border-slate-500/40 transition">Reset 200×80×200</button>
+                    <button id="btn-copy-spec" class="py-2 rounded-xl font-bold text-[10px] bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">Salin Spek (Teks)</button>
+                </div>
+            </div>
+
+            <!-- TAB 2: BUKA / TUTUP -->
+            <div id="tab-bukatutup" class="tab-pane hidden space-y-3">
+                <!-- Penutup Depan Non-Hidrolik -->
+                <section class="bg-slate-800/50 border border-amber-500/30 rounded-xl p-2.5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Penutup Depan (Kait Manual)</h2>
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200 font-semibold">Tanpa Hidrolik</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button id="btn-front-open" class="py-1.5 rounded-lg font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">Mode Jualan</button>
+                        <button id="btn-front-close" class="py-1.5 rounded-lg font-semibold bg-slate-700 hover:bg-slate-600 text-white border border-slate-600/60 transition">Tutup Rapat</button>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] mb-1">
+                            <span class="text-slate-200">Sudut Kanopi Atas</span>
+                            <span id="val-canopy" class="font-bold text-amber-300">100%</span>
+                        </div>
+                        <input type="range" id="rng-canopy" min="0" max="100" value="100" class="amber-thumb">
+                    </div>
+                    <label class="flex items-center justify-between cursor-pointer pt-0.5">
+                        <span class="text-slate-200">Meja Pelanggan Lipat Terbuka</span>
+                        <input type="checkbox" id="chk-counter-open" checked class="w-4 h-4 accent-emerald-400">
+                    </label>
+                    <div>
+                        <span class="text-[10px] text-slate-300 block mb-1">Mekanisme Pengait Manual:</span>
+                        <div class="grid grid-cols-2 gap-1 text-[10px]">
+                            <button data-hook="rod" class="hook-btn py-1.5 rounded-lg font-semibold bg-amber-500 text-slate-950 transition">Tiang Kait Besi</button>
+                            <button data-hook="chain" class="hook-btn py-1.5 rounded-lg font-semibold bg-slate-700 text-slate-300 hover:text-white transition">Kait Rantai</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Pintu Geser Kompor Bawah -->
+                <section class="bg-slate-800/50 border border-slate-700/70 rounded-xl p-2.5 space-y-2">
+                    <h2 class="text-[10px] font-bold uppercase tracking-wider text-amber-300">Pintu Geser Kompor Bawah</h2>
+                    <div class="grid grid-cols-3 gap-1 text-[10px]">
+                        <button id="btn-sd-close" class="py-1.5 rounded-lg font-semibold bg-slate-700 hover:bg-slate-600 text-white transition">Tutup Rapat</button>
+                        <button id="btn-sd-k1" class="py-1.5 rounded-lg font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">Buka K1</button>
+                        <button id="btn-sd-k2" class="py-1.5 rounded-lg font-semibold bg-slate-700 hover:bg-slate-600 text-white transition">Buka K2</button>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] mb-1">
+                            <span class="text-slate-200">Pintu 1 (Track Dalam)</span>
+                            <span id="val-sd1" class="font-bold text-amber-300">100%</span>
+                        </div>
+                        <input type="range" id="rng-sd1" min="0" max="100" value="100" class="amber-thumb">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[10px] mb-1">
+                            <span class="text-slate-200">Pintu 2 (Track Luar)</span>
+                            <span id="val-sd2" class="font-bold text-sky-300">0%</span>
+                        </div>
+                        <input type="range" id="rng-sd2" min="0" max="100" value="0">
+                    </div>
+                    <div class="grid grid-cols-3 gap-1 text-[10px]">
+                        <button data-sdmat="corrugated" class="sdmat-btn py-1 rounded-lg font-semibold bg-sky-500 text-white transition">Kontainer</button>
+                        <button data-sdmat="smooth" class="sdmat-btn py-1 rounded-lg font-semibold bg-slate-700 text-slate-300 hover:text-white transition">Plat Matte</button>
+                        <button data-sdmat="louver" class="sdmat-btn py-1 rounded-lg font-semibold bg-slate-700 text-slate-300 hover:text-white transition">Kisi Besi</button>
+                    </div>
+                </section>
+
+                <!-- Penutup Sisi Penjual Atas (Geser & Copot 3 / 4 / 5 Panel) -->
+                <section class="bg-slate-800/50 border border-sky-500/30 rounded-xl p-2.5 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Penutup Penjual Atas</h2>
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-200 font-semibold">Geser & Copot</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1 text-[10px]">
+                        <button data-bpcount="3" class="bpcount-btn py-1.5 rounded-lg font-semibold bg-slate-700 text-slate-300 hover:text-white transition">3 Panel</button>
+                        <button data-bpcount="4" class="bpcount-btn py-1.5 rounded-lg font-bold bg-sky-500 text-white transition">4 Panel</button>
+                        <button data-bpcount="5" class="bpcount-btn py-1.5 rounded-lg font-semibold bg-slate-700 text-slate-300 hover:text-white transition">5 Panel</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1 text-[10px]">
+                        <button id="btn-bp-demo" class="py-1.5 rounded-lg font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">Demo Campur</button>
+                        <button id="btn-bp-all-on" class="py-1.5 rounded-lg font-semibold bg-slate-700 hover:bg-slate-600 text-white transition">Pasang Semua</button>
+                        <button id="btn-bp-all-off" class="py-1.5 rounded-lg font-semibold bg-rose-500/85 hover:bg-rose-500 text-white transition">Copot Semua</button>
+                    </div>
+                    <div id="bp-controls-list" class="space-y-2 pt-1.5 border-t border-slate-700/70"></div>
+                </section>
+            </div>
+
+            <!-- TAB 3: TAMPILAN -->
+            <div id="tab-tampilan" class="tab-pane hidden space-y-3">
+                <section class="space-y-2">
+                    <h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-300">5 Tema Warna Kontainer</h2>
+                    <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+                        <button data-theme="navy" class="theme-btn ring-2 ring-sky-400 p-2 rounded-xl bg-slate-800 border border-slate-600/60 flex items-center gap-2 transition">
+                            <span class="w-5 h-5 rounded bg-[#1d3b5c] border border-white/25 shrink-0"></span>
+                            <span class="font-semibold text-white">Biru Navy</span>
+                        </button>
+                        <button data-theme="emerald" class="theme-btn p-2 rounded-xl bg-slate-800 border border-slate-600/60 flex items-center gap-2 transition">
+                            <span class="w-5 h-5 rounded bg-[#02462e] border border-[#fec700] shrink-0"></span>
+                            <span class="font-semibold text-white">Hijau Emerald</span>
+                        </button>
+                        <button data-theme="black" class="theme-btn p-2 rounded-xl bg-slate-800 border border-slate-600/60 flex items-center gap-2 transition">
+                            <span class="w-5 h-5 rounded bg-[#1f242c] border border-white/25 shrink-0"></span>
+                            <span class="font-semibold text-white">Hitam Matte</span>
+                        </button>
+                        <button data-theme="red" class="theme-btn p-2 rounded-xl bg-slate-800 border border-slate-600/60 flex items-center gap-2 transition">
+                            <span class="w-5 h-5 rounded bg-[#7f2422] border border-white/25 shrink-0"></span>
+                            <span class="font-semibold text-white">Merah Industri</span>
+                        </button>
+                        <button data-theme="slate" class="theme-btn col-span-2 p-2 rounded-xl bg-slate-800 border border-slate-600/60 flex items-center gap-2 transition">
+                            <span class="w-5 h-5 rounded bg-[#475569] border border-white/25 shrink-0"></span>
+                            <span class="font-semibold text-white">Abu Baja</span>
+                        </button>
+                    </div>
+                </section>
+
+                <section class="bg-slate-800/50 border border-slate-700/70 rounded-xl p-2.5 space-y-1.5">
+                    <h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1">Visual & Simulasi</h2>
+                    <label class="flex items-center justify-between cursor-pointer py-0.5">
+                        <span class="text-yellow-300">Dimensi 3D (cm)</span>
+                        <input type="checkbox" id="chk-dims" checked class="w-4 h-4 accent-yellow-400">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer py-0.5">
+                        <span class="text-yellow-300">Garis Sejajar Kompor↔Lubang</span>
+                        <input type="checkbox" id="chk-guides" checked class="w-4 h-4 accent-yellow-400">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer py-0.5">
+                        <span class="text-sky-300">Label Bagian 3D</span>
+                        <input type="checkbox" id="chk-labels" class="w-4 h-4 accent-sky-400">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer py-0.5">
+                        <span class="text-cyan-300">Mode X-Ray / Transparan</span>
+                        <input type="checkbox" id="chk-xray" class="w-4 h-4 accent-cyan-400">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer py-0.5">
+                        <span class="text-amber-300">Api Kompor & Lampu LED</span>
+                        <input type="checkbox" id="chk-flame-led" checked class="w-4 h-4 accent-amber-400">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer py-0.5">
+                        <span class="text-emerald-300">Isi Barang (Rak Atas & Kaca)</span>
+                        <input type="checkbox" id="chk-items" checked class="w-4 h-4 accent-emerald-400">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer py-0.5">
+                        <span class="text-sky-300">Simulasi Hujan</span>
+                        <input type="checkbox" id="chk-rain" class="w-4 h-4 accent-sky-400">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer py-0.5">
+                        <span class="text-slate-200">Putar Otomatis 360°</span>
+                        <input type="checkbox" id="chk-rotate" class="w-4 h-4 accent-sky-400">
+                    </label>
+                </section>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Bar Preset Kamera Cepat (Bawah Tengah) -->
+    <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[96vw] max-w-fit">
+        <div class="glass-panel rounded-2xl p-1 flex items-center gap-1 overflow-x-auto">
+            <button data-cam="front34" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold bg-sky-500 text-white transition shrink-0">3/4 Depan</button>
+            <button data-cam="back34" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition shrink-0">3/4 Belakang (Penjual)</button>
+            <button data-cam="front" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition shrink-0">Depan (Pelanggan)</button>
+            <button data-cam="side" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition shrink-0">Samping (30% & Atap)</button>
+            <button data-cam="top" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition shrink-0">Atas (Cek Lubang)</button>
+            <button data-cam="hook" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-amber-300 hover:bg-slate-800 transition shrink-0">Detail Kait</button>
+            <button data-cam="overrack" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-emerald-300 hover:bg-slate-800 transition shrink-0">Rak Atas</button>
+            <div class="w-px h-5 bg-slate-700 mx-0.5 shrink-0"></div>
+            <button id="btn-toggle-panel" class="whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold bg-slate-800 text-sky-300 border border-slate-600/60 hover:bg-slate-700 transition shrink-0">Panel</button>
+        </div>
+    </div>
+
+    <script>
+    (() => {
+        // =====================================================================
+        // 1. KONFIGURASI TEMA, PRESET & DIMENSI PARAMETRIK (cm)
+        // =====================================================================
+        const THEMES = {
+            navy:    { name: 'Biru Navy',      body: '#1d3b5c', frame: '#0f2238', accent: '#38bdf8' },
+            emerald: { name: 'Hijau Emerald',  body: '#02462e', frame: '#012a1b', accent: '#fec700' },
+            black:   { name: 'Hitam Matte',    body: '#1f242c', frame: '#0f1216', accent: '#94a3b8' },
+            red:     { name: 'Merah Industri', body: '#7f2422', frame: '#4a1210', accent: '#fbbf24' },
+            slate:   { name: 'Abu Baja',       body: '#475569', frame: '#1e293b', accent: '#38bdf8' }
+        };
+
+        const DEFAULT_DIMS = {
+            P: 200, L: 80, Tb: 200, Td: 184, overhang: 18,
+            tableH: 82, rackPct: 30, rackW: 64, rackH: 58, rackLevels: 3,
+            overH: 32, overD: 28,
+            counterPct: 10, holeW: 40, holeD: 38
+        };
+
+        const PRESETS = {
+            mini:    { P: 150, L: 70, Tb: 195, Td: 181, overhang: 15, tableH: 80, rackPct: 30, rackW: 50, rackH: 52, rackLevels: 3, overH: 28, overD: 24, counterPct: 10, holeW: 32, holeD: 32 },
+            standar: { ...DEFAULT_DIMS },
+            besar:   { P: 240, L: 90, Tb: 210, Td: 192, overhang: 22, tableH: 85, rackPct: 30, rackW: 78, rackH: 62, rackLevels: 3, overH: 35, overD: 32, counterPct: 10, holeW: 46, holeD: 42 },
+            jumbo:   { P: 300, L: 100, Tb: 220, Td: 200, overhang: 26, tableH: 86, rackPct: 30, rackW: 96, rackH: 66, rackLevels: 4, overH: 38, overD: 36, counterPct: 10, holeW: 54, holeD: 46 }
+        };
+
+        const state = {
+            dims: { ...DEFAULT_DIMS },
+            theme: 'navy',
+            // Penutup Depan (Non-Hidrolik)
+            canopyTarget: 1.0,
+            canopyCur: 1.0,
+            counterOpen: true,
+            counterCur: 1.0,
+            hookStyle: 'rod',          // 'rod' | 'chain'
+            // Pintu Geser Kompor Bawah
+            sd1Target: 1.0,
+            sd1Cur: 1.0,
+            sd2Target: 0.0,
+            sd2Cur: 0.0,
+            sdMatType: 'corrugated',   // 'corrugated' | 'smooth' | 'louver'
+            // Penutup Sisi Penjual Atas (Geser & Copot 3/4/5)
+            bpCount: 4,
+            // Demo Campuran default: 1 pasang, 1 geser, 2 dicopot bersandar di samping
+            bpPanels: [
+                { slide: 0.0, removed: false },
+                { slide: 0.45, removed: false },
+                { slide: 0.0, removed: true },
+                { slide: 0.0, removed: true },
+                { slide: 0.0, removed: false }
+            ],
+            // Tampilan
+            showDims: true,
+            showGuides: true,
+            showLabels: false,
+            xray: false,
+            flameLedOn: true,
+            showItems: true,
+            showRain: false,
+            autoRotate: false
+        };
+
+        // Validasi & clamp agar dimensi selalu aman, valid, dan tidak tumpang tindih
+        function sanitizeDims(d) {
+            const c = (v, min, max) => Math.max(min, Math.min(max, Math.round(Number(v) || min)));
+            d.P = c(d.P, 120, 350);
+            d.L = c(d.L, 55, 120);
+            d.Tb = c(d.Tb, 170, 250);
+            d.Td = c(d.Td, Math.max(150, d.Tb - 40), Math.min(245, d.Tb - 5));
+            d.overhang = c(d.overhang, 0, 40);
+            d.tableH = c(d.tableH, 65, 105);
+            d.rackPct = c(d.rackPct, 15, 55);
+
+            const innerW = d.P - 8; // dikurangi 2 tiang 4 cm
+            const maxRackW = Math.min(160, Math.max(30, innerW - 60));
+            d.rackW = c(d.rackW, 30, maxRackW);
+
+            d.rackLevels = c(d.rackLevels, 2, 4);
+            d.rackH = c(d.rackH, 35, 85);
+
+            // Tinggi rak atas di-clamp agar minimal ada celah 10 cm di atas rak kaca
+            const maxOverH = Math.max(18, Math.min(55, (d.Td - 5) - (d.tableH + d.rackH + 10)));
+            d.overH = c(d.overH, 18, maxOverH);
+            // Jika ruang masih sempit, turunkan rackH
+            if (d.tableH + d.rackH + 10 + d.overH > d.Td - 5) {
+                d.rackH = Math.max(35, (d.Td - 5) - d.tableH - 10 - d.overH);
+            }
+            d.overD = c(d.overD, 18, Math.max(18, Math.min(50, d.L - 22)));
+            d.counterPct = c(d.counterPct, 5, 22);
+
+            const sideSpace = (innerW - d.rackW) / 2;
+            const maxHoleW = Math.max(24, Math.min(70, Math.floor(sideSpace - 6)));
+            d.holeW = c(d.holeW, 24, maxHoleW);
+            d.holeD = c(d.holeD, 22, Math.max(22, Math.min(55, d.L - 16)));
+            return d;
+        }
+
+        // =====================================================================
+        // 2. INISIALISASI SCENE, KAMERA, RENDERER & PENCAHAYAAN
+        // =====================================================================
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x131d31);
+        scene.fog = new THREE.Fog(0x131d31, 10, 28);
+
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.05, 65);
+        camera.position.set(2.8, 1.85, 3.25);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.maxPolarAngle = Math.PI / 2 - 0.01;
+        controls.minDistance = 0.55;
+        controls.maxDistance = 14;
+        controls.target.set(-0.08, 0.98, 0.0);
+        controls.autoRotateSpeed = 1.25;
+
+        // Pencahayaan Studio
+        scene.add(new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.95));
+        const keyLight = new THREE.DirectionalLight(0xfff5e4, 1.35);
+        keyLight.position.set(3.5, 5.5, 4.0);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.set(2048, 2048);
+        const sc = 3.2;
+        keyLight.shadow.camera.left = -sc; keyLight.shadow.camera.right = sc;
+        keyLight.shadow.camera.top = sc; keyLight.shadow.camera.bottom = -sc;
+        keyLight.shadow.bias = -0.0005;
+        scene.add(keyLight);
+
+        const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.95);
+        fillLight.position.set(-3.8, 3.2, -3.8);
+        scene.add(fillLight);
+
+        // Lantai beton grid halus
+        const floor = new THREE.Mesh(
+            new THREE.PlaneGeometry(36, 36),
+            new THREE.MeshStandardMaterial({ color: 0x243044, roughness: 0.93, metalness: 0.05 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        const grid = new THREE.GridHelper(18, 36, 0x475569, 0x334155);
+        grid.position.y = 0.001;
+        scene.add(grid);
+
+        // =====================================================================
+        // 3. MANAJEMEN GRUP & DISPOSE MEMORI (BEBAS MEMORY LEAK)
+        // =====================================================================
+        const cartGroup = new THREE.Group();
+        const dimGroup = new THREE.Group();
+        const guideGroup = new THREE.Group();
+        const rainGroup = new THREE.Group();
+        const bpPanelsGroup = new THREE.Group();
+        scene.add(cartGroup, dimGroup, guideGroup, rainGroup, bpPanelsGroup);
+
+        function disposeObject(group) {
+            group.traverse((obj) => {
+                if (obj.geometry) obj.geometry.dispose();
+                if (obj.material) {
+                    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+                    mats.forEach(m => {
+                        if (m.map) m.map.dispose();
+                        m.dispose();
+                    });
+                }
+            });
+            while (group.children.length > 0) group.remove(group.children[0]);
+        }
+
+        function createSpriteText(text, borderColor = '#facc15', textColor = '#f8fafc') {
+            const cv = document.createElement('canvas');
+            const ctx = cv.getContext('2d');
+            ctx.font = 'bold 25px Inter, Arial, sans-serif';
+            const tw = ctx.measureText(text).width;
+            cv.width = tw + 34; cv.height = 44;
+            ctx.fillStyle = 'rgba(15,23,42,0.92)';
+            ctx.beginPath();
+            ctx.roundRect(3, 3, cv.width - 6, cv.height - 6, 16);
+            ctx.fill();
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = borderColor;
+            ctx.stroke();
+            ctx.font = 'bold 23px Inter, Arial, sans-serif';
+            ctx.fillStyle = textColor;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(text, cv.width / 2, cv.height / 2 + 1);
+            const tex = new THREE.CanvasTexture(cv);
+            const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+            sp.scale.set(cv.width * 0.0027, cv.height * 0.0027, 1);
+            sp.renderOrder = 25;
+            return sp;
+        }
+
+        function addBox(parent, w, h, d, x, y, z, mat, cast = true, recv = true) {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+            m.position.set(x, y, z);
+            m.castShadow = cast;
+            m.receiveShadow = recv;
+            parent.add(m);
+            return m;
+        }
+
+        // Geometri 3D Plat Gelombang Kontainer Asli (Rusuk Fisik, Tidak Melar!)
+        function createCorrugatedPanel(parent, w, h, thick, x, y, z, mat, axis = 'x') {
+            const grp = new THREE.Group();
+            grp.position.set(x, y, z);
+            parent.add(grp);
+            // Plat inti tipis
+            addBox(grp, w, h, thick * 0.55, 0, 0, 0, mat, true, true);
+            const pitch = 0.085; // jarak antar rusuk gelombang 8.5 cm
+            const ribW = 0.036;
+            const ribD = thick * 0.45;
+            if (axis === 'x') {
+                const count = Math.max(2, Math.floor(w / pitch));
+                const step = (w - ribW) / Math.max(1, count - 1);
+                for (let i = 0; i < count; i++) {
+                    const rx = -w / 2 + ribW / 2 + i * step;
+                    addBox(grp, ribW, h, ribD, rx, 0, thick * 0.35, mat, true, true);
+                }
+            } else {
+                const count = Math.max(2, Math.floor(h / pitch));
+                const step = (h - ribW) / Math.max(1, count - 1);
+                for (let i = 0; i < count; i++) {
+                    const ry = -h / 2 + ribW / 2 + i * step;
+                    addBox(grp, w, ribW, ribD, 0, ry, thick * 0.35, mat, true, true);
+                }
+            }
+            return grp;
+        }
+
+        // Daun Panel Padat Non-Kaca (untuk Pintu Kompor & Panel Penjual Atas)
+        function createSolidPanel(W, H, T, matType, mats, handleY = 0) {
+            const grp = new THREE.Group();
+            const ft = 0.025;
+            addBox(grp, W, ft, T + 0.003, 0,  H / 2 - ft / 2, 0, mats.darkSteel);
+            addBox(grp, W, ft, T + 0.003, 0, -H / 2 + ft / 2, 0, mats.darkSteel);
+            addBox(grp, ft, H - ft * 2, T + 0.003, -W / 2 + ft / 2, 0, 0, mats.darkSteel);
+            addBox(grp, ft, H - ft * 2, T + 0.003,  W / 2 - ft / 2, 0, 0, mats.darkSteel);
+            addBox(grp, W, 0.009, T * 0.85, 0, -H / 2 - 0.003, 0, mats.rubber);
+
+            const iW = Math.max(0.05, W - ft * 2), iH = Math.max(0.05, H - ft * 2);
+            if (matType === 'corrugated') {
+                createCorrugatedPanel(grp, iW, iH, T * 0.85, 0, 0, -T * 0.12, mats.body, 'x');
+            } else if (matType === 'smooth') {
+                addBox(grp, iW, iH, T * 0.84, 0, 0, 0, mats.smooth);
+            } else {
+                addBox(grp, iW, iH, 0.006, 0, 0, 0.003, mats.darkSteel);
+                const cnt = Math.max(6, Math.floor(iH / 0.058));
+                for (let i = 0; i < cnt; i++) {
+                    const ly = -iH / 2 + 0.026 + i * ((iH - 0.052) / Math.max(1, cnt - 1));
+                    const sl = addBox(grp, iW - 0.008, 0.030, 0.005, 0, ly, -0.003, mats.smooth);
+                    sl.rotation.x = 0.42;
+                }
+            }
+            // Gagang tarik tanam stainless (menghadap penjual -Z)
+            [-W / 2 + 0.048, W / 2 - 0.048].forEach(hx => {
+                addBox(grp, 0.026, 0.10, 0.009, hx, handleY, -T / 2 - 0.002, mats.darkSteel);
+                addBox(grp, 0.010, 0.075, 0.013, hx, handleY, -T / 2 - 0.007, mats.chrome);
+            });
+            return grp;
+        }
+
+        function addDimLine(p1, p2, label, colorHex = 0xfacc15, borderHex = '#facc15') {
+            if (!state.showDims) return;
+            const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92 });
+            dimGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([p1, p2]), mat));
+            const mid = new THREE.Vector3().addVectors(p1, p2).multiplyScalar(0.5);
+            const sp = createSpriteText(label, borderHex);
+            sp.position.copy(mid);
+            dimGroup.add(sp);
+        }
+
+        // Referensi objek dinamis untuk animasi
+        let canopyPivot = null, counterPivot = null;
+        let sd1Mesh = null, sd2Mesh = null;
+        let hookRefs = [], counterBracketRefs = [], flameRefs = [];
+        let bpPanelRefs = [];
+        let rainDrops = [], rainRipples = [];
+        let labelAnchors = [];
+        let maxCanopyAngle = 1.66;
+
+        // Helper target posisi panel penjual atas (geser & copot)
+        function getBackPanelTarget(idx, cfg, count, geo) {
+            const availW = geo.innerW;
+            const pW = (availW / count) + 0.025; // sedikit overlap biar rapat
+            const zBase = -geo.halfL + 0.012 + (idx % 3) * 0.022;
+            const xClosed = -geo.innerW / 2 + (pW / 2) + (availW - pW) * (count > 1 ? idx / (count - 1) : 0);
+            const slideRange = Math.max(0.1, availW - pW);
+            const xSlid = idx < count / 2
+                ? xClosed + cfg.slide * (slideRange * 0.65)
+                : xClosed - cfg.slide * (slideRange * 0.65);
+            const xClamped = Math.max(-geo.innerW / 2 + pW / 2, Math.min(geo.innerW / 2 - pW / 2, xSlid));
+
+            if (!cfg.removed) {
+                return { x: xClamped, y: geo.bpCenterY, z: zBase, rx: 0, ry: 0, rz: 0 };
+            }
+            // Saat dicopot: disandarkan miring rapi di samping kiri luar gerobak
+            const rIdx = state.bpPanels.slice(0, idx).filter(p => p.removed).length;
+            return {
+                x: -geo.halfP - 0.14 - rIdx * 0.055,
+                y: geo.bpH / 2 + 0.01,
+                z: -0.02,
+                rx: 0,
+                ry: Math.PI / 2,
+                rz: -0.10
+            };
+        }
+
+        // =====================================================================
+        // 4. REBUILD 3D GEROBAK KONTAINER (PARAMETRIK PENUH)
+        // =====================================================================
+        let lastGeo = null;
+
+        function rebuildCart() {
+            sanitizeDims(state.dims);
+            const d = state.dims;
+            disposeObject(cartGroup);
+            disposeObject(dimGroup);
+            disposeObject(guideGroup);
+            disposeObject(rainGroup);
+            disposeObject(bpPanelsGroup);
+            canopyPivot = counterPivot = sd1Mesh = sd2Mesh = null;
+            hookRefs = []; counterBracketRefs = []; flameRefs = [];
+            bpPanelRefs = []; rainDrops = []; rainRipples = [];
+            labelAnchors = [];
+            document.getElementById('labels-layer').innerHTML = '';
+
+            // Konversi cm ke meter (1 unit Three.js = 1 meter)
+            const P = d.P / 100, L = d.L / 100;
+            const Tb = d.Tb / 100, Td = d.Td / 100;
+            const ovh = d.overhang / 100;
+            const tableH = d.tableH / 100;
+            const rackD = L * (d.rackPct / 100);
+            const rackW = d.rackW / 100;
+            const rackH = d.rackH / 100;
+            const overH = d.overH / 100;
+            const overD = d.overD / 100;
+            const counterH = Tb * (d.counterPct / 100);
+            const holeW = d.holeW / 100;
+            const holeD = d.holeD / 100;
+
+            const halfP = P / 2, halfL = L / 2;
+            const post = 0.04;
+            const innerW = P - post * 2;
+            const casterTop = 0.11;
+            const baseTop = 0.15;
+            const floorTop = 0.165;
+            const tableBot = tableH - 0.03;
+
+            // Persamaan garis atap miring dari belakang (-halfL) ke depan (+halfL)
+            const roofSlope = Math.atan2(Tb - Td, L);
+            const yRoofTop = (z) => Td + (Tb - Td) * ((halfL - z) / L);
+            const yRoofBot = (z) => yRoofTop(z) - 0.035;
+
+            const overY = yRoofBot(halfL) - 0.04 - overH;
+            const canopyTop = overY - 0.015;
+            const canopyBot = tableH + counterH;
+            const canopyH = Math.max(0.20, canopyTop - canopyBot);
+            maxCanopyAngle = Math.min(1.66, Math.max(1.25, (Math.PI / 2) - roofSlope - 0.08));
+
+            const bpBot = tableH;
+            const bpTop = yRoofBot(-halfL) - 0.03;
+            const bpH = Math.max(0.45, bpTop - bpBot);
+            const bpCenterY = bpBot + bpH / 2;
+
+            lastGeo = { P, L, Tb, Td, ovh, halfP, halfL, innerW, bpH, bpCenterY, canopyH, tableH, rackD, counterH, roofSlope };
+
+            // Material
+            const theme = THEMES[state.theme];
+            const op = state.xray ? 0.34 : 1.0;
+            const isTrans = state.xray;
+            const mats = {
+                body: new THREE.MeshStandardMaterial({ color: theme.body, metalness: 0.48, roughness: 0.52, transparent: isTrans, opacity: op }),
+                smooth: new THREE.MeshStandardMaterial({ color: theme.body, metalness: 0.35, roughness: 0.65, transparent: isTrans, opacity: op }),
+                frame: new THREE.MeshStandardMaterial({ color: theme.frame, metalness: 0.72, roughness: 0.36 }),
+                accent: new THREE.MeshStandardMaterial({ color: theme.accent, metalness: 0.4, roughness: 0.45 }),
+                darkSteel: new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.78, roughness: 0.32 }),
+                steel: new THREE.MeshStandardMaterial({ color: 0xdbe3ec, metalness: 0.85, roughness: 0.24 }),
+                foodGrade: new THREE.MeshStandardMaterial({ color: 0xded6c8, metalness: 0.15, roughness: 0.42 }),
+                chrome: new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.94, roughness: 0.14 }),
+                glass: new THREE.MeshPhysicalMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.30, roughness: 0.06, metalness: 0.1, depthWrite: false }),
+                lpg: new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.38, metalness: 0.24 }),
+                rubber: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.92 }),
+                wood: new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.82 }),
+                kraft: new THREE.MeshStandardMaterial({ color: 0xc29360, roughness: 0.85 }),
+                cup: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 }),
+                sauceRed: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 }),
+                sauceYel: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 })
+            };
+
+            // --- A. 4 RODA CASTER ---
+            const wGeo = new THREE.CylinderGeometry(0.042, 0.042, 0.032, 18);
+            wGeo.rotateZ(Math.PI / 2);
+            const wx = halfP - 0.10, wz = halfL - 0.08;
+            [[-wx, -wz], [wx, -wz], [-wx, wz], [wx, wz]].forEach(([x, z]) => {
+                const wheel = new THREE.Mesh(wGeo, mats.rubber);
+                wheel.position.set(x, 0.042, z); wheel.castShadow = true; cartGroup.add(wheel);
+                addBox(cartGroup, 0.045, 0.045, 0.055, x, 0.085, z, mats.darkSteel);
+                addBox(cartGroup, 0.075, 0.012, 0.075, x, casterTop - 0.006, z, mats.chrome);
+            });
+
+            // --- B. RANGKA DASAR & LANTAI DALAM ---
+            addBox(cartGroup, P, baseTop - casterTop, L, 0, (baseTop + casterTop) / 2, 0, mats.frame);
+            addBox(cartGroup, innerW, floorTop - baseTop, L - 0.02, 0, (floorTop + baseTop) / 2, 0, mats.darkSteel);
+
+            // --- C. 4 TIANG SUDUT HOLLOW & BALOK ATAS ---
+            [[-halfP + post/2, halfL - post/2], [halfP - post/2, halfL - post/2],
+             [-halfP + post/2, -halfL + post/2], [halfP - post/2, -halfL + post/2]].forEach(([px, pz]) => {
+                const topH = yRoofBot(pz);
+                addBox(cartGroup, post, topH - baseTop, post, px, (topH + baseTop) / 2, pz, mats.frame);
+            });
+            addBox(cartGroup, P, 0.04, 0.04, 0, yRoofBot(halfL - post/2) - 0.02, halfL - post/2, mats.frame);
+            addBox(cartGroup, P, 0.042, 0.04, 0, yRoofBot(-halfL + post/2) - 0.021, -halfL + post/2, mats.frame);
+
+            // --- D. DINDING SAMPING TRAPEZOIDAL PENUH + RUSUK 3D ---
+            const buildSideWall = (xPos, signX) => {
+                const sh = new THREE.Shape();
+                sh.moveTo(-halfL, baseTop);
+                sh.lineTo( halfL, baseTop);
+                sh.lineTo( halfL, yRoofBot(halfL));
+                sh.lineTo(-halfL, yRoofBot(-halfL));
+                sh.closePath();
+                const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: false });
+                geo.rotateY(-Math.PI / 2);
+                const m = new THREE.Mesh(geo, mats.body);
+                m.position.x = signX < 0 ? xPos : xPos + 0.022;
+                m.castShadow = true; m.receiveShadow = true;
+                cartGroup.add(m);
+                // Rusuk gelombang 3D vertikal di dinding samping luar
+                const ribCount = Math.max(4, Math.floor(L / 0.11));
+                for (let i = 0; i < ribCount; i++) {
+                    const rz = -halfL + 0.06 + i * ((L - 0.12) / Math.max(1, ribCount - 1));
+                    const rh = yRoofBot(rz) - baseTop - 0.02;
+                    addBox(cartGroup, 0.010, rh, 0.032, signX < 0 ? xPos - 0.005 : xPos + 0.027, baseTop + rh / 2, rz, mats.body);
+                }
+            };
+            buildSideWall(-halfP + 0.01, -1);
+            buildSideWall( halfP - 0.032, 1);
+
+            // Dinding Bawah Depan Kontainer (Gelombang 3D)
+            createCorrugatedPanel(cartGroup, innerW, tableH - baseTop, 0.024, 0, (tableH + baseTop) / 2, halfL - 0.012, mats.body, 'x');
+            // List aksen tipis depan
+            addBox(cartGroup, innerW, 0.018, 0.034, 0, tableH - 0.01, halfL + 0.005, mats.accent);
+
+            // --- E. ATAP SPANDEK MIRING KE DEPAN + OVERHANG ---
+            const zB = -halfL - 0.05;
+            const zF = halfL + ovh;
+            const rLen = Math.hypot(zF - zB, yRoofTop(zB) - yRoofTop(zF));
+            const rGrp = new THREE.Group();
+            rGrp.position.set(0, (yRoofTop(zB) + yRoofTop(zF)) / 2 - 0.0175, (zB + zF) / 2);
+            rGrp.rotation.x = roofSlope;
+            cartGroup.add(rGrp);
+            addBox(rGrp, P + 0.04, 0.035, rLen, 0, 0, 0, mats.body);
+            // Rusuk atap spandek 3D
+            const roofRibs = Math.max(6, Math.floor(P / 0.14));
+            for (let i = 0; i < roofRibs; i++) {
+                const rx = -halfP + 0.06 + i * ((P - 0.12) / Math.max(1, roofRibs - 1));
+                addBox(rGrp, 0.022, 0.016, rLen, rx, 0.024, 0, mats.frame, false, true);
+            }
+            addBox(rGrp, P + 0.05, 0.044, 0.018, 0, -0.018, rLen / 2, mats.frame);
+
+            // --- F. MEJA KERJA + 2 LUBANG TEMBUS VERTIKAL ASLI (ExtrudeGeometry) ---
+            const sideSpace = (innerW - rackW) / 2;
+            const stoveX = rackW / 2 + sideSpace / 2;
+            const stoveZ = -0.01;
+
+            const tShape = new THREE.Shape();
+            tShape.moveTo(-innerW / 2, -halfL);
+            tShape.lineTo( innerW / 2, -halfL);
+            tShape.lineTo( innerW / 2,  halfL);
+            tShape.lineTo(-innerW / 2,  halfL);
+            tShape.closePath();
+
+            const vHole = -stoveZ; // akibat rotateX(-PI/2)
+            [-stoveX, stoveX].forEach(hx => {
+                const hole = new THREE.Path();
+                hole.moveTo(hx - holeW / 2, vHole - holeD / 2);
+                hole.lineTo(hx + holeW / 2, vHole - holeD / 2);
+                hole.lineTo(hx + holeW / 2, vHole + holeD / 2);
+                hole.lineTo(hx - holeW / 2, vHole + holeD / 2);
+                hole.closePath();
+                tShape.holes.push(hole);
+            });
+            const tGeo = new THREE.ExtrudeGeometry(tShape, { depth: tableH - tableBot, bevelEnabled: false });
+            tGeo.rotateX(-Math.PI / 2);
+            const tableMesh = new THREE.Mesh(tGeo, mats.steel);
+            tableMesh.position.y = tableBot;
+            tableMesh.castShadow = true; tableMesh.receiveShadow = true;
+            cartGroup.add(tableMesh);
+
+            // Bibir/list stainless tipis di keliling lubang + Laser vertikal kuning
+            [-stoveX, stoveX].forEach((hx, idx) => {
+                const rh = 0.012, rt = 0.010, ry = tableH + rh / 2;
+                addBox(cartGroup, holeW + rt * 2, rh, rt, hx, ry, stoveZ - holeD / 2 - rt / 2, mats.chrome);
+                addBox(cartGroup, holeW + rt * 2, rh, rt, hx, ry, stoveZ + holeD / 2 + rt / 2, mats.chrome);
+                addBox(cartGroup, rt, rh, holeD, hx - holeW / 2 - rt / 2, ry, stoveZ, mats.chrome);
+                addBox(cartGroup, rt, rh, holeD, hx + holeW / 2 + rt / 2, ry, stoveZ, mats.chrome);
+
+                if (state.showGuides) {
+                    const gMat = new THREE.LineDashedMaterial({ color: 0xfacc15, dashSize: 0.03, gapSize: 0.02 });
+                    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+                        new THREE.Vector3(hx, floorTop + 0.12, stoveZ),
+                        new THREE.Vector3(hx, tableH + 0.25, stoveZ)
+                    ]), gMat);
+                    ln.computeLineDistances();
+                    guideGroup.add(ln);
+                }
+                labelAnchors.push({ text: idx === 0 ? 'Kompor 1' : 'Kompor 2', pos: new THREE.Vector3(hx, floorTop + 0.24, stoveZ), color: 'border-yellow-400 text-yellow-200' });
+            });
+
+            // --- G. RUANG KOMPOR BAWAH (1 RONGGA LEBAR TANPA SEKAT) + KOMPOR 1 & 2 + LPG ---
+            [-stoveX, stoveX].forEach(cx => {
+                const sw = Math.min(0.38, holeW - 0.02), sd = Math.min(0.32, holeD - 0.02), sh = 0.11;
+                addBox(cartGroup, sw, sh, sd, cx, floorTop + sh / 2, stoveZ, mats.darkSteel);
+                addBox(cartGroup, sw + 0.01, 0.01, sd + 0.01, cx, floorTop + sh + 0.005, stoveZ, mats.steel);
+                const br = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.075, 0.016, 22), mats.darkSteel);
+                br.position.set(cx, floorTop + sh + 0.018, stoveZ); cartGroup.add(br);
+                const kGeo = new THREE.CylinderGeometry(0.016, 0.018, 0.024, 14);
+                kGeo.rotateX(Math.PI / 2);
+                const kn = new THREE.Mesh(kGeo, mats.chrome);
+                kn.position.set(cx, floorTop + sh * 0.52, stoveZ - sd / 2 - 0.012); cartGroup.add(kn);
+                if (state.flameLedOn) {
+                    const ring = new THREE.Mesh(
+                        new THREE.TorusGeometry(0.052, 0.010, 8, 22),
+                        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 })
+                    );
+                    ring.rotation.x = Math.PI / 2;
+                    ring.position.set(cx, floorTop + sh + 0.032, stoveZ); cartGroup.add(ring);
+                    const gl = new THREE.PointLight(0x38bdf8, 0.45, 0.85, 2);
+                    gl.position.set(cx, floorTop + sh + 0.08, stoveZ); cartGroup.add(gl);
+                    flameRefs.push({ ring, glow: gl });
+                }
+            });
+            // Tabung Gas LPG 3 kg Melon + Selang
+            const lpg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.24, 20), mats.lpg);
+            lpg.position.set(0, floorTop + 0.12, -0.05); lpg.castShadow = true; cartGroup.add(lpg);
+            const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.055, 16), mats.lpg);
+            neck.position.set(0, floorTop + 0.265, -0.05); cartGroup.add(neck);
+            [-stoveX, stoveX].forEach(hx => {
+                const curve = new THREE.CatmullRomCurve3([
+                    new THREE.Vector3(0, floorTop + 0.285, -0.05),
+                    new THREE.Vector3(hx * 0.45, floorTop + 0.21, -0.13),
+                    new THREE.Vector3(hx, floorTop + 0.08, -0.12)
+                ]);
+                cartGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 14, 0.007, 8, false), mats.rubber));
+            });
+
+            // 2 Pintu Geser Kompor PADAT NON-KACA (Dual Bypass Track)
+            const sdW = innerW / 2 + 0.02;
+            const sdH = tableBot - floorTop - 0.015;
+            addBox(cartGroup, innerW, 0.022, 0.058, 0, tableBot - 0.008, -halfL + 0.022, mats.darkSteel);
+            addBox(cartGroup, innerW, 0.022, 0.058, 0, floorTop + 0.011, -halfL + 0.022, mats.darkSteel);
+            sd1Mesh = createSolidPanel(sdW, sdH, 0.018, state.sdMatType, mats, 0.02);
+            sd1Mesh.position.set(0, floorTop + 0.012 + sdH / 2, -halfL + 0.036);
+            cartGroup.add(sd1Mesh);
+            sd2Mesh = createSolidPanel(sdW, sdH, 0.018, state.sdMatType, mats, 0.02);
+            sd2Mesh.position.set(0, floorTop + 0.012 + sdH / 2, -halfL + 0.009);
+            cartGroup.add(sd2Mesh);
+
+            // --- H. RAK KACA TENGAH (DEFAULT 30% + 2–4 TINGKAT) ---
+            const rFrontZ = halfL, rBackZ = halfL - rackD, rCZ = (rFrontZ + rBackZ) / 2;
+            const rf = 0.014, rx = rackW / 2 - rf / 2;
+            [[-rx, rFrontZ - rf/2], [rx, rFrontZ - rf/2], [-rx, rBackZ + rf/2], [rx, rBackZ + rf/2]].forEach(([x, z]) => {
+                addBox(cartGroup, rf, rackH, rf, x, tableH + rackH / 2, z, mats.chrome);
+            });
+            addBox(cartGroup, rackW, 0.012, rackD, 0, tableH + rackH, rCZ, mats.chrome);
+            // Tingkat rak dinamis (2–4 tingkat)
+            for (let lv = 0; lv < d.rackLevels; lv++) {
+                const ly = tableH + 0.015 + lv * ((rackH - 0.04) / d.rackLevels);
+                addBox(cartGroup, rackW - rf * 2, 0.007, rackD - rf * 2, 0, ly, rCZ, mats.glass, false, false);
+                if (state.showItems && lv > 0) {
+                    const boxCnt = Math.max(2, Math.floor(rackW / 0.20));
+                    for (let bi = 0; bi < boxCnt; bi++) {
+                        const bx = -rackW / 2 + 0.10 + bi * ((rackW - 0.20) / Math.max(1, boxCnt - 1));
+                        addBox(cartGroup, 0.09, 0.08, 0.09, bx, ly + 0.044, rCZ, bi % 2 === 0 ? mats.kraft : mats.cup);
+                    }
+                }
+            }
+            addBox(cartGroup, rackW - rf * 2, rackH - 0.02, 0.005, 0, tableH + rackH / 2, rFrontZ - 0.005, mats.glass, false, false);
+            addBox(cartGroup, 0.005, rackH - 0.02, rackD - rf * 2, -rackW / 2 + 0.005, tableH + rackH / 2, rCZ, mats.glass, false, false);
+            addBox(cartGroup, 0.005, rackH - 0.02, rackD - rf * 2,  rackW / 2 - 0.005, tableH + rackH / 2, rCZ, mats.glass, false, false);
+
+            // Sorotan area Meja Penjual (70%)
+            const sellerPad = new THREE.Mesh(
+                new THREE.PlaneGeometry(rackW, L - rackD - 0.01),
+                new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.22, depthWrite: false })
+            );
+            sellerPad.rotation.x = -Math.PI / 2;
+            sellerPad.position.set(0, tableH + 0.003, (-halfL + rBackZ) / 2);
+            cartGroup.add(sellerPad);
+
+            labelAnchors.push({ text: `Rak ${Math.round(rackD * 100)} cm (${d.rackPct}%)`, pos: new THREE.Vector3(0, tableH + rackH * 0.65, rCZ), color: 'border-sky-400 text-sky-200' });
+            labelAnchors.push({ text: `Meja Penjual ${Math.round((L - rackD) * 100)} cm (${100 - d.rackPct}%)`, pos: new THREE.Vector3(0, tableH + 0.08, (-halfL + rBackZ) / 2), color: 'border-emerald-400 text-emerald-200' });
+
+            // --- I. RAK ATAS (OVERHEAD SHELF — TERTUTUP DEPAN, TERBUKA BELAKANG) ---
+            const ozFront = halfL - 0.01, ozBack = ozFront - overD, ozMid = (ozFront + ozBack) / 2;
+            createCorrugatedPanel(cartGroup, innerW, overH, 0.022, 0, overY + overH / 2, ozFront - 0.011, mats.body, 'x');
+            addBox(cartGroup, innerW, 0.018, 0.026, 0, overY + 0.009, ozFront - 0.011, mats.frame);
+            addBox(cartGroup, innerW, 0.018, 0.026, 0, overY + overH - 0.009, ozFront - 0.011, mats.frame);
+            addBox(cartGroup, innerW, 0.020, overD, 0, overY + 0.010, ozMid, mats.darkSteel);
+            addBox(cartGroup, innerW, 0.024, 0.010, 0, overY + 0.032, ozBack + 0.005, mats.chrome);
+            // 2 Sekat pembagi -> 3 kompartemen
+            [-innerW / 6, innerW / 6].forEach(sx => {
+                addBox(cartGroup, 0.016, overH - 0.02, overD - 0.02, sx, overY + overH / 2, ozMid, mats.darkSteel);
+            });
+            // Lampu LED hangat memanjang di sisi bawah Rak Atas
+            if (state.flameLedOn) {
+                addBox(cartGroup, innerW - 0.16, 0.010, 0.020, 0, overY - 0.006, ozFront - 0.04, new THREE.MeshBasicMaterial({ color: 0xffe4b5 }), false, false);
+                const led = new THREE.PointLight(0xffd28a, 1.0, 3.0, 2);
+                led.position.set(0, overY - 0.08, ozMid); cartGroup.add(led);
+            }
+            if (state.showItems) {
+                const by = overY + 0.02;
+                [-innerW * 0.34, -innerW * 0.27].forEach(cx => {
+                    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.026, Math.min(0.18, overH - 0.08), 14), mats.cup);
+                    stack.position.set(cx, by + Math.min(0.09, (overH - 0.08) / 2), ozMid + 0.02); cartGroup.add(stack);
+                });
+                addBox(cartGroup, 0.22, Math.min(0.14, overH - 0.08), 0.16, -0.05, by + Math.min(0.07, (overH - 0.08) / 2), ozMid + 0.01, mats.kraft);
+                [innerW * 0.26, innerW * 0.33, innerW * 0.40].forEach((bx, idx) => {
+                    const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, Math.min(0.16, overH - 0.08), 12), idx % 2 === 0 ? mats.sauceRed : mats.sauceYel);
+                    bot.position.set(bx, by + Math.min(0.08, (overH - 0.08) / 2), ozMid + 0.02); cartGroup.add(bot);
+                });
+            }
+            labelAnchors.push({ text: `Rak Atas (${d.overH}×${d.overD} cm)`, pos: new THREE.Vector3(0, overY + overH * 0.6, ozMid), color: 'border-emerald-400 text-emerald-200' });
+
+            // --- J. PENUTUP DEPAN 2 DAUN — TANPA HIDROLIK (KAIT MANUAL SAJA) ---
+            const pThick = 0.022;
+            // 1. Meja Pelanggan Lipat Bawah (10% Tb)
+            counterPivot = new THREE.Group();
+            counterPivot.position.set(0, tableH, halfL + 0.015);
+            cartGroup.add(counterPivot);
+            addBox(counterPivot, innerW, counterH, pThick * 0.55, 0, counterH / 2, pThick * 0.725, mats.body);
+            addBox(counterPivot, innerW, counterH, pThick * 0.45, 0, counterH / 2, pThick * 0.225, mats.foodGrade);
+            [-1, 1].forEach(side => {
+                const postAnchor = new THREE.Vector3(side * (innerW / 2 - 0.04), tableH - 0.14, halfL + 0.005);
+                const doorLocalAnchor = new THREE.Vector3(side * (innerW / 2 - 0.04), counterH * 0.78, 0.004);
+                const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 8), mats.chrome);
+                cartGroup.add(bar);
+                counterBracketRefs.push({ bar, postAnchor, doorLocalAnchor });
+            });
+            labelAnchors.push({ text: `Meja Pelanggan ${Math.round(counterH * 100)} cm (${d.counterPct}%)`, pos: new THREE.Vector3(0, tableH, halfL + counterH + 0.08), color: 'border-amber-400 text-amber-200' });
+
+            // 2. Kanopi Atas Manual
+            canopyPivot = new THREE.Group();
+            canopyPivot.position.set(0, canopyTop, halfL + 0.012);
+            cartGroup.add(canopyPivot);
+            createCorrugatedPanel(canopyPivot, innerW, canopyH, pThick, 0, -canopyH / 2, pThick / 2, mats.body, 'x');
+            addBox(canopyPivot, innerW, 0.024, pThick + 0.004, 0, -canopyH + 0.012, pThick / 2, mats.frame);
+            [-innerW / 2 + 0.06, innerW / 2 - 0.06].forEach(lx => {
+                addBox(canopyPivot, 0.032, 0.048, 0.014, lx, -canopyH + 0.035, -0.010, mats.chrome);
+            });
+            [-1, 1].forEach(side => {
+                const hx = side * (innerW / 2 - 0.02);
+                if (state.hookStyle === 'rod') {
+                    const postAnchor = new THREE.Vector3(hx, tableH + 0.25, halfL - 0.04);
+                    const doorLocalAnchor = new THREE.Vector3(hx, -canopyH * 0.68, -0.025);
+                    const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.032, 10), mats.chrome);
+                    pin.rotation.z = Math.PI / 2; pin.position.copy(doorLocalAnchor); canopyPivot.add(pin);
+                    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 1, 10), mats.chrome);
+                    cartGroup.add(rod);
+                    const uHook = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.004, 8, 12, Math.PI), mats.chrome);
+                    cartGroup.add(uHook);
+                    hookRefs.push({ type: 'rod', rod, uHook, postAnchor, doorLocalAnchor });
+                } else {
+                    const postAnchor = new THREE.Vector3(hx, yRoofBot(halfL + ovh) - 0.02, halfL + ovh - 0.04);
+                    const doorLocalAnchor = new THREE.Vector3(hx, -canopyH * 0.68, -0.025);
+                    const links = [];
+                    for (let i = 0; i < 12; i++) {
+                        const lk = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.0035, 6, 10), mats.chrome);
+                        cartGroup.add(lk); links.push(lk);
+                    }
+                    hookRefs.push({ type: 'chain', links, postAnchor, doorLocalAnchor });
+                }
+            });
+
+            // --- K. PENUTUP SISI PENJUAL ATAS (3 / 4 / 5 PANEL GESER & COPOT) ---
+            addBox(cartGroup, innerW, 0.044, 0.082, 0, bpTop + 0.018, -halfL + 0.036, mats.darkSteel);
+            addBox(cartGroup, innerW, 0.022, 0.082, 0, bpBot + 0.011, -halfL + 0.036, mats.darkSteel);
+            addBox(cartGroup, 0.36, 0.026, Math.min(0.76, L), -halfP - 0.20, 0.013, -0.02, mats.wood);
+
+            const pW = (innerW / state.bpCount) + 0.025;
+            for (let i = 0; i < state.bpCount; i++) {
+                const cfg = state.bpPanels[i];
+                const tgt = getBackPanelTarget(i, cfg, state.bpCount, lastGeo);
+                const panel = createSolidPanel(pW, bpH, 0.018, 'corrugated', mats, -0.15);
+                panel.position.set(tgt.x, tgt.y, tgt.z);
+                panel.rotation.set(tgt.rx, tgt.ry, tgt.rz);
+                bpPanelsGroup.add(panel);
+                bpPanelRefs.push({ mesh: panel, idx: i });
+            }
+
+            // --- L. GARIS DIMENSI 3D CAD KUNING ---
+            addDimLine(new THREE.Vector3(-halfP, 0.02, -halfL - 0.32), new THREE.Vector3(halfP, 0.02, -halfL - 0.32), `P: ${d.P} cm`);
+            addDimLine(new THREE.Vector3(-halfP - 0.22, 0.02, -halfL), new THREE.Vector3(-halfP - 0.22, 0.02, halfL), `L: ${d.L} cm`);
+            addDimLine(new THREE.Vector3(halfP + 0.18, 0, -halfL), new THREE.Vector3(halfP + 0.18, Tb, -halfL), `Tb: ${d.Tb} cm`);
+            addDimLine(new THREE.Vector3(halfP + 0.18, 0, halfL), new THREE.Vector3(halfP + 0.18, Td, halfL), `Td: ${d.Td} cm`);
+
+            // --- M. SIMULASI HUJAN ---
+            if (state.showRain) {
+                const dGeo = new THREE.CylinderGeometry(0.0028, 0.0028, 0.11, 5);
+                const dMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.72 });
+                for (let i = 0; i < 110; i++) {
+                    const m = new THREE.Mesh(dGeo, dMat);
+                    m.position.set((Math.random() - 0.5) * (P + 0.6), Math.random() * (Tb + 0.5), halfL + ovh + Math.random() * 0.65);
+                    rainGroup.add(m);
+                    rainDrops.push({ mesh: m, maxY: Td + 0.4 + Math.random() * 0.6, speed: 0.038 + Math.random() * 0.026 });
+                }
+                const rGeo = new THREE.RingGeometry(0.02, 0.032, 16);
+                const rMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+                for (let i = 0; i < 10; i++) {
+                    const rp = new THREE.Mesh(rGeo, rMat);
+                    rp.rotation.x = -Math.PI / 2;
+                    rp.position.set((Math.random() - 0.5) * P, 0.005, halfL + ovh + 0.05 + Math.random() * 0.55);
+                    rainGroup.add(rp);
+                    rainRipples.push({ mesh: rp, phase: Math.random() });
+                }
+            }
+
+            // Projected 2D Labels
+            const labelsLayer = document.getElementById('labels-layer');
+            labelAnchors.forEach(a => {
+                const el = document.createElement('div');
+                el.className = `pill-label px-2 py-0.5 rounded-full bg-slate-900/90 border text-[10px] font-semibold shadow-lg ${a.color}`;
+                el.textContent = a.text;
+                el.style.display = state.showLabels ? 'block' : 'none';
+                labelsLayer.appendChild(el);
+                a.el = el;
+            });
+
+            updateReadouts();
+            updateKinematics();
+        }
+
+        const _up = new THREE.Vector3(0, 1, 0);
+        function updateKinematics() {
+            if (!lastGeo) return;
+            const slideTravel = Math.max(0.1, lastGeo.innerW / 2 - 0.02);
+            if (sd1Mesh) sd1Mesh.position.x = -lastGeo.innerW / 4 + state.sd1Cur * slideTravel;
+            if (sd2Mesh) sd2Mesh.position.x =  lastGeo.innerW / 4 - state.sd2Cur * slideTravel;
+
+            if (canopyPivot) {
+                canopyPivot.rotation.x = -state.canopyCur * maxCanopyAngle;
+                canopyPivot.updateMatrixWorld(true);
+                hookRefs.forEach(ref => {
+                    const dw = ref.doorLocalAnchor.clone().applyMatrix4(canopyPivot.matrixWorld);
+                    if (ref.type === 'rod') {
+                        const dir = new THREE.Vector3().subVectors(dw, ref.postAnchor);
+                        const len = Math.max(0.05, dir.length());
+                        const mid = new THREE.Vector3().addVectors(ref.postAnchor, dw).multiplyScalar(0.5);
+                        const q = new THREE.Quaternion().setFromUnitVectors(_up, dir.normalize());
+                        ref.rod.scale.set(1, len, 1); ref.rod.position.copy(mid); ref.rod.quaternion.copy(q);
+                        ref.uHook.position.copy(dw); ref.uHook.quaternion.copy(q);
+                    } else {
+                        ref.links.forEach((lk, idx) => {
+                            const f = (idx + 0.5) / ref.links.length;
+                            lk.position.lerpVectors(ref.postAnchor, dw, f);
+                            lk.position.y -= Math.sin(f * Math.PI) * 0.035 * (1 - state.canopyCur * 0.5);
+                        });
+                    }
+                });
+            }
+
+            if (counterPivot) {
+                counterPivot.rotation.x = state.counterCur * (Math.PI / 2);
+                counterPivot.updateMatrixWorld(true);
+                counterBracketRefs.forEach(({ bar, postAnchor, doorLocalAnchor }) => {
+                    const dw = doorLocalAnchor.clone().applyMatrix4(counterPivot.matrixWorld);
+                    const dir = new THREE.Vector3().subVectors(dw, postAnchor);
+                    const len = Math.max(0.05, dir.length());
+                    const mid = new THREE.Vector3().addVectors(postAnchor, dw).multiplyScalar(0.5);
+                    const q = new THREE.Quaternion().setFromUnitVectors(_up, dir.normalize());
+                    bar.scale.set(1, len, 1); bar.position.copy(mid); bar.quaternion.copy(q);
+                });
+            }
+        }
+
+        // =====================================================================
+        // 5. BUILDER UI TAB DIMENSI, RINGKASAN TUKANG & KONTROL PANEL
+        // =====================================================================
+        const DIM_DEFS = {
+            main: [
+                { key: 'P', label: 'Panjang Gerobak (P)', min: 120, max: 350, unit: 'cm' },
+                { key: 'L', label: 'Lebar / Kedalaman (L)', min: 55, max: 120, unit: 'cm' },
+                { key: 'Tb', label: 'Tinggi Belakang (Tb)', min: 170, max: 250, unit: 'cm' },
+                { key: 'Td', label: 'Tinggi Depan (Td)', min: 150, max: 245, unit: 'cm' },
+                { key: 'overhang', label: 'Overhang Atap Depan', min: 0, max: 40, unit: 'cm' }
+            ],
+            rack: [
+                { key: 'tableH', label: 'Tinggi Meja Kerja', min: 65, max: 105, unit: 'cm' },
+                { key: 'rackPct', label: 'Kedalaman Rak Kaca', min: 15, max: 55, unit: '%' },
+                { key: 'rackW', label: 'Lebar Rak Kaca', min: 30, max: 160, unit: 'cm' },
+                { key: 'rackH', label: 'Tinggi Rak Kaca', min: 35, max: 85, unit: 'cm' },
+                { key: 'rackLevels', label: 'Jumlah Tingkat Rak Kaca', min: 2, max: 4, unit: 'tk' },
+                { key: 'overH', label: 'Tinggi Rak Atas', min: 18, max: 55, unit: 'cm' },
+                { key: 'overD', label: 'Kedalaman Rak Atas', min: 18, max: 50, unit: 'cm' }
+            ],
+            stove: [
+                { key: 'counterPct', label: 'Meja Pelanggan (% Tb)', min: 5, max: 22, unit: '%' },
+                { key: 'holeW', label: 'Panjang Lubang Kompor', min: 24, max: 70, unit: 'cm' },
+                { key: 'holeD', label: 'Lebar Lubang Kompor', min: 22, max: 55, unit: 'cm' }
+            ]
+        };
+
+        const dimInputs = {};
+        function buildDimControls() {
+            ['main', 'rack', 'stove'].forEach(grpKey => {
+                const host = document.getElementById(`dims-group-${grpKey}`);
+                host.innerHTML = '';
+                DIM_DEFS[grpKey].forEach(def => {
+                    const wrap = document.createElement('div');
+                    wrap.className = 'space-y-1';
+                    const top = document.createElement('div');
+                    top.className = 'flex items-center justify-between gap-2';
+                    const lbl = document.createElement('span');
+                    lbl.className = 'text-[10px] text-slate-200 font-medium truncate';
+                    lbl.textContent = def.label;
+                    const right = document.createElement('div');
+                    right.className = 'flex items-center gap-1 shrink-0';
+                    const num = document.createElement('input');
+                    num.type = 'number'; num.min = def.min; num.max = def.max; num.value = state.dims[def.key];
+                    const unit = document.createElement('span');
+                    unit.className = 'text-[9px] text-slate-400 font-semibold w-4';
+                    unit.textContent = def.unit;
+                    right.append(num, unit);
+                    top.append(lbl, right);
+
+                    const rng = document.createElement('input');
+                    rng.type = 'range'; rng.min = def.min; rng.max = def.max; rng.value = state.dims[def.key];
+                    if (grpKey === 'rack') rng.className = 'emerald-thumb';
+                    if (grpKey === 'stove') rng.className = 'amber-thumb';
+
+                    const onVal = (val) => {
+                        state.dims[def.key] = Number(val);
+                        sanitizeDims(state.dims);
+                        syncAllDimInputs();
+                        rebuildCart();
+                    };
+                    rng.addEventListener('input', e => onVal(e.target.value));
+                    num.addEventListener('change', e => onVal(e.target.value));
+                    dimInputs[def.key] = { rng, num };
+                    wrap.append(top, rng);
+                    host.appendChild(wrap);
+                });
+            });
+        }
+
+        function syncAllDimInputs() {
+            Object.keys(dimInputs).forEach(k => {
+                dimInputs[k].rng.value = state.dims[k];
+                dimInputs[k].num.value = state.dims[k];
+            });
+        }
+
+        function updateReadouts() {
+            const d = state.dims;
+            const drop = d.Tb - d.Td;
+            const deg = (Math.atan2(drop, d.L) * 180 / Math.PI).toFixed(1);
+            const rCm = Math.round(d.L * d.rackPct / 100);
+            const sCm = d.L - rCm;
+            const cCm = Math.round(d.Tb * d.counterPct / 100);
+            const innerW = d.P - 8;
+            const canopyCm = Math.round(lastGeo ? lastGeo.canopyH * 100 : 0);
+            const bpWCm = Math.round((innerW / state.bpCount) + 2.5);
+            const sdWCm = Math.round((innerW / 2) + 2);
+
+            document.getElementById('hud-dims').textContent = `${d.P}×${d.L}×${d.Tb} cm`;
+            document.getElementById('hud-slope').textContent = `Atap ${deg}°`;
+            document.getElementById('live-rack-split').textContent = `Rak Kaca: ${rCm} cm (${d.rackPct}%) | Meja Penjual: ${sCm} cm (${100 - d.rackPct}%)`;
+            document.getElementById('live-counter-cm').textContent = `Tinggi Meja Pelanggan: ${cCm} cm (${d.counterPct}% dari Tb)`;
+
+            document.getElementById('summary-card').innerHTML = `
+                <div>Luar (P×L×Tb): <b class="text-sky-300">${d.P}×${d.L}×${d.Tb}</b></div>
+                <div>Atap: <b class="text-amber-300">${drop} cm (${deg}°)</b></div>
+                <div>Rak / Meja: <b class="text-emerald-300">${rCm}/${sCm} cm</b></div>
+                <div>Bukaan Depan: <b class="text-white">${innerW} cm</b></div>
+                <div>T. Kanopi: <b class="text-amber-300">${canopyCm} cm</b></div>
+                <div>Pintu Kompor: <b class="text-white">${sdWCm} cm (×2)</b></div>
+                <div class="col-span-2">Panel Penjual Atas: <b class="text-sky-300">${bpWCm} cm (×${state.bpCount} panel)</b></div>
+            `;
+        }
+
+        function renderBackPanelControls() {
+            const list = document.getElementById('bp-controls-list');
+            list.innerHTML = '';
+            for (let i = 0; i < state.bpCount; i++) {
+                const p = state.bpPanels[i];
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-1.5 text-[10px]';
+                const lbl = document.createElement('span');
+                lbl.className = 'font-bold text-slate-300 w-7 shrink-0';
+                lbl.textContent = `P${i + 1}`;
+                const rng = document.createElement('input');
+                rng.type = 'range'; rng.min = 0; rng.max = 100; rng.value = Math.round(p.slide * 100);
+                rng.disabled = p.removed;
+                rng.className = 'flex-1';
+                rng.addEventListener('input', e => { p.slide = Number(e.target.value) / 100; });
+                const btn = document.createElement('button');
+                btn.className = `px-2 py-1 rounded font-bold text-[9px] w-14 shrink-0 transition ${p.removed ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500/85 text-white'}`;
+                btn.textContent = p.removed ? 'Pasang' : 'Copot';
+                btn.addEventListener('click', () => { p.removed = !p.removed; renderBackPanelControls(); });
+                row.append(lbl, rng, btn);
+                list.appendChild(row);
+            }
+        }
+
+        // Salin Spek ke Clipboard (memakai execCommand agar aman di iFrame)
+        document.getElementById('btn-copy-spec').addEventListener('click', () => {
+            const d = state.dims;
+            const drop = d.Tb - d.Td;
+            const deg = (Math.atan2(drop, d.L) * 180 / Math.PI).toFixed(1);
+            const rCm = Math.round(d.L * d.rackPct / 100);
+            const text = [
+                'SPESIFIKASI GEROBAK KONTAINER MAKANAN',
+                `• Ukuran Luar (P×L×Tb): ${d.P} × ${d.L} × ${d.Tb} cm`,
+                `• Tinggi Depan (Td): ${d.Td} cm (Miring ${drop} cm / ${deg}°)`,
+                `• Overhang Atap Depan: ${d.overhang} cm`,
+                `• Tinggi Meja Kerja: ${d.tableH} cm`,
+                `• Rak Kaca Tengah: ${d.rackW}×${rCm}×${d.rackH} cm (${d.rackLevels} tingkat, ${d.rackPct}%)`,
+                `• Meja Penjual Belakang: ${d.L - rCm} cm (${100 - d.rackPct}%)`,
+                `• Rak Atas (Overhead): Tinggi ${d.overH} cm, Kedalaman ${d.overD} cm`,
+                `• Meja Pelanggan Lipat: ${Math.round(d.Tb * d.counterPct / 100)} cm (${d.counterPct}% Tb)`,
+                `• Lubang Kompor (×2): ${d.holeW} × ${d.holeD} cm`,
+                `• Pintu Geser Kompor: 2 daun padat non-kaca (rel ganda)`,
+                `• Penutup Penjual Atas: ${state.bpCount} panel geser & copot`
+            ].join('\n');
+            const ta = document.createElement('textarea');
+            ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+            document.body.appendChild(ta); ta.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(ta);
+            const toast = document.getElementById('toast');
+            toast.style.opacity = '1';
+            setTimeout(() => { toast.style.opacity = '0'; }, 2200);
+        });
+
+        // =====================================================================
+        // 6. EVENT LISTENERS UI & KAMERA
+        // =====================================================================
+        // Tab Switching
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.remove('bg-sky-500', 'text-white');
+                    b.classList.add('text-slate-300');
+                });
+                btn.classList.add('bg-sky-500', 'text-white');
+                btn.classList.remove('text-slate-300');
+                document.querySelectorAll('.tab-pane').forEach(p => p.classList.add('hidden'));
+                document.getElementById(`tab-${btn.dataset.tab}`).classList.remove('hidden');
+            });
+        });
+
+        // Preset Ukuran
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.dims = { ...PRESETS[btn.dataset.preset] };
+                document.querySelectorAll('.preset-btn').forEach(b => {
+                    b.classList.remove('bg-sky-500', 'text-white', 'border-sky-400', 'font-bold');
+                    b.classList.add('bg-slate-800', 'text-slate-200', 'border-slate-600/60', 'font-semibold');
+                });
+                btn.classList.add('bg-sky-500', 'text-white', 'border-sky-400', 'font-bold');
+                btn.classList.remove('bg-slate-800', 'text-slate-200', 'border-slate-600/60', 'font-semibold');
+                syncAllDimInputs();
+                rebuildCart();
+            });
+        });
+        document.getElementById('btn-reset-dims').addEventListener('click', () => {
+            state.dims = { ...DEFAULT_DIMS };
+            syncAllDimInputs();
+            rebuildCart();
+        });
+
+        // Buka / Tutup Controls
+        const setCanopy = (v) => { state.canopyTarget = v / 100; document.getElementById('rng-canopy').value = v; document.getElementById('val-canopy').textContent = `${v}%`; };
+        document.getElementById('btn-front-open').addEventListener('click', () => { setCanopy(100); state.counterOpen = true; document.getElementById('chk-counter-open').checked = true; });
+        document.getElementById('btn-front-close').addEventListener('click', () => { setCanopy(0); state.counterOpen = false; document.getElementById('chk-counter-open').checked = false; });
+        document.getElementById('rng-canopy').addEventListener('input', e => setCanopy(Number(e.target.value)));
+        document.getElementById('chk-counter-open').addEventListener('change', e => { state.counterOpen = e.target.checked; });
+        document.querySelectorAll('.hook-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.hookStyle = btn.dataset.hook;
+                document.querySelectorAll('.hook-btn').forEach(b => { b.classList.remove('bg-amber-500', 'text-slate-950'); b.classList.add('bg-slate-700', 'text-slate-300'); });
+                btn.classList.add('bg-amber-500', 'text-slate-950'); btn.classList.remove('bg-slate-700', 'text-slate-300');
+                rebuildCart();
+            });
+        });
+
+        const setSD1 = (v) => { state.sd1Target = v / 100; document.getElementById('rng-sd1').value = v; document.getElementById('val-sd1').textContent = `${v}%`; };
+        const setSD2 = (v) => { state.sd2Target = v / 100; document.getElementById('rng-sd2').value = v; document.getElementById('val-sd2').textContent = `${v}%`; };
+        document.getElementById('btn-sd-close').addEventListener('click', () => { setSD1(0); setSD2(0); });
+        document.getElementById('btn-sd-k1').addEventListener('click', () => { setSD1(100); setSD2(0); });
+        document.getElementById('btn-sd-k2').addEventListener('click', () => { setSD1(0); setSD2(100); });
+        document.getElementById('rng-sd1').addEventListener('input', e => setSD1(Number(e.target.value)));
+        document.getElementById('rng-sd2').addEventListener('input', e => setSD2(Number(e.target.value)));
+        document.querySelectorAll('.sdmat-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.sdMatType = btn.dataset.sdmat;
+                document.querySelectorAll('.sdmat-btn').forEach(b => { b.classList.remove('bg-sky-500', 'text-white'); b.classList.add('bg-slate-700', 'text-slate-300'); });
+                btn.classList.add('bg-sky-500', 'text-white'); btn.classList.remove('bg-slate-700', 'text-slate-300');
+                rebuildCart();
+            });
+        });
+
+        document.querySelectorAll('.bpcount-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.bpCount = Number(btn.dataset.bpcount);
+                document.querySelectorAll('.bpcount-btn').forEach(b => { b.classList.remove('bg-sky-500', 'text-white'); b.classList.add('bg-slate-700', 'text-slate-300'); });
+                btn.classList.add('bg-sky-500', 'text-white'); btn.classList.remove('bg-slate-700', 'text-slate-300');
+                renderBackPanelControls();
+                rebuildCart();
+            });
+        });
+        document.getElementById('btn-bp-demo').addEventListener('click', () => {
+            state.bpPanels.forEach((p, i) => {
+                p.removed = i >= 2;
+                p.slide = i === 1 ? 0.45 : 0.0;
+            });
+            renderBackPanelControls();
+        });
+        document.getElementById('btn-bp-all-on').addEventListener('click', () => {
+            state.bpPanels.forEach(p => { p.removed = false; p.slide = 0.0; });
+            renderBackPanelControls();
+        });
+        document.getElementById('btn-bp-all-off').addEventListener('click', () => {
+            state.bpPanels.forEach(p => { p.removed = true; p.slide = 0.0; });
+            renderBackPanelControls();
+        });
+
+        // Tema Warna & Toggle
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.theme = btn.dataset.theme;
+                document.querySelectorAll('.theme-btn').forEach(b => b.classList.remove('ring-2', 'ring-sky-400'));
+                btn.classList.add('ring-2', 'ring-sky-400');
+                rebuildCart();
+            });
+        });
+
+        const bindChk = (id, key, cb) => {
+            document.getElementById(id).addEventListener('change', e => {
+                state[key] = e.target.checked;
+                if (cb) cb(state[key]); else rebuildCart();
+            });
+        };
+        bindChk('chk-dims', 'showDims');
+        bindChk('chk-guides', 'showGuides');
+        bindChk('chk-labels', 'showLabels', (on) => {
+            labelAnchors.forEach(a => { if (a.el) a.el.style.display = on ? 'block' : 'none'; });
+        });
+        bindChk('chk-xray', 'xray');
+        bindChk('chk-flame-led', 'flameLedOn');
+        bindChk('chk-items', 'showItems');
+        bindChk('chk-rain', 'showRain', (on) => {
+            const c = on ? 0x0b1220 : 0x131d31;
+            scene.background.setHex(c); scene.fog.color.setHex(c);
+            rebuildCart();
+        });
+        bindChk('chk-rotate', 'autoRotate', (on) => { controls.autoRotate = on; });
+
+        // Panel Lipat (Default TERBUKA di desktop)
+        const rightPanel = document.getElementById('right-panel');
+        let panelOpen = window.innerWidth >= 768;
+        if (!panelOpen) rightPanel.classList.add('hidden');
+        document.getElementById('btn-toggle-panel').addEventListener('click', () => {
+            panelOpen = !panelOpen; rightPanel.classList.toggle('hidden', !panelOpen);
+        });
+        document.getElementById('btn-close-panel').addEventListener('click', () => {
+            panelOpen = false; rightPanel.classList.add('hidden');
+        });
+
+        // Preset Kamera
+        let targetCam = null, targetLook = null;
+        const camPresets = {
+            front34:  { pos: [2.8, 1.85,  3.25], target: [-0.08, 0.98, 0.0] },
+            back34:   { pos: [-2.7, 1.65, -3.2], target: [-0.15, 0.98, -0.05] },
+            front:    { pos: [0.0, 1.25,  3.6],  target: [0.0,   1.02, 0.0] },
+            side:     { pos: [3.85, 1.25, 0.0],  target: [0.0,   1.0,  0.0] },
+            top:      { pos: [0.0, 4.15, -0.08], target: [0.0,   0.82, 0.0] },
+            hook:     { pos: [1.45, 1.42, 1.28], target: [0.95,  1.42, 0.55] },
+            overrack: { pos: [-0.95, 1.52, -1.85], target: [0.0, 1.58, 0.16] }
+        };
+        document.querySelectorAll('.cam-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const p = camPresets[btn.dataset.cam];
+                if (!p) return;
+                document.querySelectorAll('.cam-btn').forEach(b => { b.classList.remove('bg-sky-500', 'text-white'); b.classList.add('text-slate-300'); });
+                btn.classList.add('bg-sky-500', 'text-white'); btn.classList.remove('text-slate-300');
+                targetCam = new THREE.Vector3(...p.pos);
+                targetLook = new THREE.Vector3(...p.target);
+                state.autoRotate = controls.autoRotate = false;
+                document.getElementById('chk-rotate').checked = false;
+            });
+        });
+
+        controls.addEventListener('start', () => { targetCam = targetLook = null; });
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // =====================================================================
+        // 7. ANIMATION LOOP (60 FPS)
+        // =====================================================================
+        let t = 0;
+        const _proj = new THREE.Vector3();
+        function animate() {
+            requestAnimationFrame(animate);
+            t += 0.06;
+
+            let moved = false;
+            const cTarget = state.counterOpen ? 1.0 : 0.0;
+            if (Math.abs(state.canopyTarget - state.canopyCur) > 0.001) { state.canopyCur += (state.canopyTarget - state.canopyCur) * 0.11; moved = true; }
+            if (Math.abs(cTarget - state.counterCur) > 0.001) { state.counterCur += (cTarget - state.counterCur) * 0.11; moved = true; }
+            if (Math.abs(state.sd1Target - state.sd1Cur) > 0.001) { state.sd1Cur += (state.sd1Target - state.sd1Cur) * 0.12; moved = true; }
+            if (Math.abs(state.sd2Target - state.sd2Cur) > 0.001) { state.sd2Cur += (state.sd2Target - state.sd2Cur) * 0.12; moved = true; }
+            if (moved) updateKinematics();
+
+            if (lastGeo) {
+                bpPanelRefs.forEach(ref => {
+                    const cfg = state.bpPanels[ref.idx];
+                    const tgt = getBackPanelTarget(ref.idx, cfg, state.bpCount, lastGeo);
+                    ref.mesh.position.x += (tgt.x - ref.mesh.position.x) * 0.10;
+                    ref.mesh.position.y += (tgt.y - ref.mesh.position.y) * 0.10;
+                    ref.mesh.position.z += (tgt.z - ref.mesh.position.z) * 0.10;
+                    ref.mesh.rotation.y += (tgt.ry - ref.mesh.rotation.y) * 0.10;
+                    ref.mesh.rotation.z += (tgt.rz - ref.mesh.rotation.z) * 0.10;
+                });
+            }
+
+            flameRefs.forEach((f, idx) => {
+                const s = 1 + Math.sin(t * 5.0 + idx * 2.0) * 0.08;
+                f.ring.scale.set(s, s, s);
+                f.glow.intensity = 0.38 + Math.sin(t * 6.0 + idx) * 0.10;
+            });
+
+            if (state.showRain) {
+                rainDrops.forEach(d => {
+                    d.mesh.position.y -= d.speed;
+                    if (d.mesh.position.y < 0.04) d.mesh.position.y = d.maxY;
+                });
+                rainRipples.forEach(r => {
+                    r.phase = (r.phase + 0.03) % 1.0;
+                    const s = 0.5 + r.phase * 2.4;
+                    r.mesh.scale.set(s, s, 1);
+                    r.mesh.material.opacity = (1.0 - r.phase) * 0.55;
+                });
+            }
+
+            if (state.showLabels) {
+                const hw = window.innerWidth / 2, hh = window.innerHeight / 2;
+                labelAnchors.forEach(a => {
+                    if (!a.el) return;
+                    _proj.copy(a.pos).project(camera);
+                    if (_proj.z < 1) {
+                        a.el.style.left = `${_proj.x * hw + hw}px`;
+                        a.el.style.top = `${-_proj.y * hh + hh}px`;
+                        a.el.style.opacity = '1';
+                    } else {
+                        a.el.style.opacity = '0';
+                    }
+                });
+            }
+
+            if (targetCam && targetLook) {
+                camera.position.lerp(targetCam, 0.08);
+                controls.target.lerp(targetLook, 0.08);
+                if (camera.position.distanceTo(targetCam) < 0.01) targetCam = targetLook = null;
+            }
+
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        // Jalankan inisialisasi awal
+        buildDimControls();
+        renderBackPanelControls();
+        rebuildCart();
+        animate();
+    })();
+    </script>
+</body>
+</html>
