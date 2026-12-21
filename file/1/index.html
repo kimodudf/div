@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Desain 3D Gerobak Kontainer — Ubah Dimensi Real-Time</title>
+    <title>Desain 3D Gerobak Kontainer — Sekat Pendek 10 cm (Belakang Atas Terbuka)</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Font Inter -->
@@ -111,11 +111,12 @@
         </div>
         <div class="min-w-0">
             <h1 class="text-xs sm:text-sm font-bold text-white leading-tight truncate">
-                Gerobak Kontainer 3D — Parametrik
+                Gerobak Kontainer 3D — Sekat Pendek 10 cm
             </h1>
             <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] font-semibold">
                 <span id="hud-dims" class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">200×80×200 cm</span>
                 <span id="hud-slope" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/30">Atap 11.3°</span>
+                <span id="hud-sekat" class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-200 border border-cyan-400/30">Sekat 10 cm</span>
             </div>
         </div>
     </div>
@@ -148,14 +149,47 @@
         <div class="p-3 overflow-y-auto space-y-3 text-[11px]">
             <!-- TAB 1: DIMENSI (DEFAULT AKTIF) -->
             <div id="tab-dimensi" class="tab-pane space-y-3">
+                <!-- KARTU SOROTAN BARU: SEKAT PENDEK 10 CM -->
+                <section class="bg-cyan-950/55 border border-cyan-400/50 rounded-xl p-2.5 space-y-2 shadow-lg">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                            <h2 class="text-[10px] font-bold uppercase tracking-wider text-cyan-200">Sekat Pendek (Baru)</h2>
+                        </div>
+                        <label class="flex items-center gap-1.5 cursor-pointer text-[10px] font-semibold text-cyan-100">
+                            <span>Aktif</span>
+                            <input type="checkbox" id="chk-sekat-on" checked class="w-3.5 h-3.5 accent-cyan-400">
+                        </label>
+                    </div>
+                    <div id="dims-group-sekat" class="space-y-2"></div>
+                    <div class="space-y-1">
+                        <span class="text-[9px] text-slate-300 font-semibold block">Cakupan Sekat:</span>
+                        <div class="grid grid-cols-2 gap-1 text-[9px]">
+                            <button data-sekatcov="full" class="sekatcov-btn py-1.5 px-1 rounded-lg font-bold bg-cyan-500 text-slate-950 transition">Full Selebar</button>
+                            <button data-sekatcov="sides" class="sekatcov-btn py-1.5 px-1 rounded-lg font-semibold bg-slate-800 text-slate-300 hover:text-white border border-slate-600/60 transition">Kiri &amp; Kanan Rak</button>
+                        </div>
+                    </div>
+                    <div class="space-y-1">
+                        <span class="text-[9px] text-slate-300 font-semibold block">Material Sekat:</span>
+                        <select id="sel-sekat-mat" class="w-full bg-slate-900 border border-slate-600/70 rounded-lg px-2 py-1 text-[10px] text-slate-100 font-medium outline-none focus:border-cyan-400">
+                            <option value="stainless">Stainless Food-Grade (Kontras)</option>
+                            <option value="container">Plat Kontainer Senada</option>
+                            <option value="black">Besi Matte Hitam</option>
+                            <option value="acrylic">Akrilik Riben Transparan</option>
+                        </select>
+                    </div>
+                    <div class="text-[9px] font-semibold text-emerald-300 bg-emerald-500/15 border border-emerald-400/35 rounded-lg px-2 py-1 text-center">
+                        &#10003; Aman dilipat (tidak bentrok dengan sekat)
+                    </div>
+                </section>
+
                 <!-- Preset Ukuran Cepat -->
                 <section class="space-y-1.5">
                     <h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Preset Ukuran Cepat</h2>
-                    <div class="grid grid-cols-2 gap-1.5 text-[10px]">
-                        <button data-preset="mini" class="preset-btn py-1.5 px-2 rounded-lg font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 transition">Mini 150×70×195</button>
-                        <button data-preset="standar" class="preset-btn py-1.5 px-2 rounded-lg font-bold bg-sky-500 text-white border border-sky-400 transition">Standar 200×80×200</button>
-                        <button data-preset="besar" class="preset-btn py-1.5 px-2 rounded-lg font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 transition">Besar 240×90×210</button>
-                        <button data-preset="jumbo" class="preset-btn py-1.5 px-2 rounded-lg font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 transition">Jumbo 300×100×220</button>
+                    <div class="grid grid-cols-3 gap-1 text-[9px]">
+                        <button data-preset="compact" class="preset-btn py-1.5 px-1 rounded-lg font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 transition">Compact<br>150×70×195</button>
+                        <button data-preset="standar" class="preset-btn py-1.5 px-1 rounded-lg font-bold bg-sky-500 text-white border border-sky-400 transition">Standar<br>200×80×200</button>
+                        <button data-preset="jumbo" class="preset-btn py-1.5 px-1 rounded-lg font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/60 transition">Jumbo<br>250×90×210</button>
                     </div>
                 </section>
 
@@ -257,50 +291,44 @@
                     </div>
                 </section>
 
-                <!-- Penutup Sisi Penjual Atas (Geser & Copot 3 / 4 / 5 Panel) -->
-                <section class="bg-slate-800/50 border border-sky-500/30 rounded-xl p-2.5 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <h2 class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Penutup Penjual Atas</h2>
-                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-200 font-semibold">Geser & Copot</span>
+                <!-- Catatan Status Sisi Penjual Atas -->
+                <section class="bg-slate-800/40 border border-slate-600/50 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Sisi Penjual Atas</h2>
+                        <p class="text-[9px] text-slate-400 mt-0.5">Tanpa penutup / rel geser (terbuka penuh).</p>
                     </div>
-                    <div class="grid grid-cols-3 gap-1 text-[10px]">
-                        <button data-bpcount="3" class="bpcount-btn py-1.5 rounded-lg font-semibold bg-slate-700 text-slate-300 hover:text-white transition">3 Panel</button>
-                        <button data-bpcount="4" class="bpcount-btn py-1.5 rounded-lg font-bold bg-sky-500 text-white transition">4 Panel</button>
-                        <button data-bpcount="5" class="bpcount-btn py-1.5 rounded-lg font-semibold bg-slate-700 text-slate-300 hover:text-white transition">5 Panel</button>
-                    </div>
-                    <div class="grid grid-cols-3 gap-1 text-[10px]">
-                        <button id="btn-bp-demo" class="py-1.5 rounded-lg font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition">Demo Campur</button>
-                        <button id="btn-bp-all-on" class="py-1.5 rounded-lg font-semibold bg-slate-700 hover:bg-slate-600 text-white transition">Pasang Semua</button>
-                        <button id="btn-bp-all-off" class="py-1.5 rounded-lg font-semibold bg-rose-500/85 hover:bg-rose-500 text-white transition">Copot Semua</button>
-                    </div>
-                    <div id="bp-controls-list" class="space-y-2 pt-1.5 border-t border-slate-700/70"></div>
+                    <span class="text-[9px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-semibold shrink-0">Terbuka</span>
                 </section>
             </div>
 
             <!-- TAB 3: TAMPILAN -->
             <div id="tab-tampilan" class="tab-pane hidden space-y-3">
                 <section class="space-y-2">
-                    <h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-300">5 Tema Warna Kontainer</h2>
+                    <h2 class="text-[10px] font-bold uppercase tracking-wider text-slate-300">Tema Warna Kontainer</h2>
                     <div class="grid grid-cols-2 gap-1.5 text-[10px]">
                         <button data-theme="navy" class="theme-btn ring-2 ring-sky-400 p-2 rounded-xl bg-slate-800 border border-slate-600/60 flex items-center gap-2 transition">
-                            <span class="w-5 h-5 rounded bg-[#1d3b5c] border border-white/25 shrink-0"></span>
+                            <span class="w-5 h-5 rounded bg-[#16324f] border border-white/25 shrink-0"></span>
                             <span class="font-semibold text-white">Biru Navy</span>
                         </button>
                         <button data-theme="emerald" class="theme-btn p-2 rounded-xl bg-slate-800 border border-slate-600/60 flex items-center gap-2 transition">
                             <span class="w-5 h-5 rounded bg-[#02462e] border border-[#fec700] shrink-0"></span>
-                            <span class="font-semibold text-white">Hijau Emerald</span>
-                        </button>
-                        <button data-theme="black" class="theme-btn p-2 rounded-xl bg-slate-800 border border-slate-600/60 flex items-center gap-2 transition">
-                            <span class="w-5 h-5 rounded bg-[#1f242c] border border-white/25 shrink-0"></span>
-                            <span class="font-semibold text-white">Hitam Matte</span>
+                            <span class="font-semibold text-white">Hijau Tua</span>
                         </button>
                         <button data-theme="red" class="theme-btn p-2 rounded-xl bg-slate-800 border border-slate-600/60 flex items-center gap-2 transition">
-                            <span class="w-5 h-5 rounded bg-[#7f2422] border border-white/25 shrink-0"></span>
-                            <span class="font-semibold text-white">Merah Industri</span>
+                            <span class="w-5 h-5 rounded bg-[#7c2d12] border border-white/25 shrink-0"></span>
+                            <span class="font-semibold text-white">Merah Bata</span>
                         </button>
-                        <button data-theme="slate" class="theme-btn col-span-2 p-2 rounded-xl bg-slate-800 border border-slate-600/60 flex items-center gap-2 transition">
+                        <button data-theme="black" class="theme-btn p-2 rounded-xl bg-slate-800 border border-slate-600/60 flex items-center gap-2 transition">
+                            <span class="w-5 h-5 rounded bg-[#1f2937] border border-white/25 shrink-0"></span>
+                            <span class="font-semibold text-white">Hitam Doft</span>
+                        </button>
+                        <button data-theme="yellow" class="theme-btn p-2 rounded-xl bg-slate-800 border border-slate-600/60 flex items-center gap-2 transition">
+                            <span class="w-5 h-5 rounded bg-[#ca8a04] border border-white/25 shrink-0"></span>
+                            <span class="font-semibold text-white">Kuning Ind.</span>
+                        </button>
+                        <button data-theme="slate" class="theme-btn p-2 rounded-xl bg-slate-800 border border-slate-600/60 flex items-center gap-2 transition">
                             <span class="w-5 h-5 rounded bg-[#475569] border border-white/25 shrink-0"></span>
-                            <span class="font-semibold text-white">Abu Baja</span>
+                            <span class="font-semibold text-white">Abu Kontainer</span>
                         </button>
                     </div>
                 </section>
@@ -339,6 +367,9 @@
                         <span class="text-slate-200">Putar Otomatis 360°</span>
                         <input type="checkbox" id="chk-rotate" class="w-4 h-4 accent-sky-400">
                     </label>
+                    <button id="btn-toggle-all-close" class="w-full mt-1.5 py-2 rounded-xl font-bold text-[10px] bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                        Simulasi Tutup Rapat Total
+                    </button>
                 </section>
             </div>
         </div>
@@ -347,14 +378,14 @@
     <!-- Bar Preset Kamera Cepat (Bawah Tengah) -->
     <div class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[96vw] max-w-fit">
         <div class="glass-panel rounded-2xl p-1 flex items-center gap-1 overflow-x-auto">
-            <button data-cam="front34" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold bg-sky-500 text-white transition shrink-0">3/4 Depan</button>
-            <button data-cam="back34" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition shrink-0">3/4 Belakang (Penjual)</button>
-            <button data-cam="front" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition shrink-0">Depan (Pelanggan)</button>
-            <button data-cam="side" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition shrink-0">Samping (30% & Atap)</button>
-            <button data-cam="top" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition shrink-0">Atas (Cek Lubang)</button>
+            <button data-cam="front34" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold bg-sky-500 text-white transition shrink-0">3/4 Depan (Jualan)</button>
+            <button data-cam="sekat" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-bold text-cyan-300 hover:bg-slate-800 transition shrink-0">Cek Sekat 10 cm</button>
             <button data-cam="hook" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-amber-300 hover:bg-slate-800 transition shrink-0">Detail Kait</button>
-            <button data-cam="overrack" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-emerald-300 hover:bg-slate-800 transition shrink-0">Rak Atas</button>
+            <button data-cam="back34" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition shrink-0">3/4 Belakang (Penjual)</button>
+            <button data-cam="side" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition shrink-0">Samping (Cek 30%)</button>
+            <button data-cam="top" class="cam-btn whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition shrink-0">Tampak Atas (Lubang)</button>
             <div class="w-px h-5 bg-slate-700 mx-0.5 shrink-0"></div>
+            <button id="btn-sim-mode" class="whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40 hover:bg-amber-500/30 transition shrink-0">Simulasi Tutup Rapat</button>
             <button id="btn-toggle-panel" class="whitespace-nowrap px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-semibold bg-slate-800 text-sky-300 border border-slate-600/60 hover:bg-slate-700 transition shrink-0">Panel</button>
         </div>
     </div>
@@ -365,30 +396,36 @@
         // 1. KONFIGURASI TEMA, PRESET & DIMENSI PARAMETRIK (cm)
         // =====================================================================
         const THEMES = {
-            navy:    { name: 'Biru Navy',      body: '#1d3b5c', frame: '#0f2238', accent: '#38bdf8' },
-            emerald: { name: 'Hijau Emerald',  body: '#02462e', frame: '#012a1b', accent: '#fec700' },
-            black:   { name: 'Hitam Matte',    body: '#1f242c', frame: '#0f1216', accent: '#94a3b8' },
-            red:     { name: 'Merah Industri', body: '#7f2422', frame: '#4a1210', accent: '#fbbf24' },
-            slate:   { name: 'Abu Baja',       body: '#475569', frame: '#1e293b', accent: '#38bdf8' }
+            navy:    { name: 'Biru Navy',      body: '#16324f', frame: '#0c1d30', accent: '#38bdf8' },
+            emerald: { name: 'Hijau Tua',      body: '#02462e', frame: '#012a1b', accent: '#fec700' },
+            red:     { name: 'Merah Bata',     body: '#7c2d12', frame: '#451808', accent: '#fbbf24' },
+            black:   { name: 'Hitam Doft',     body: '#1f2937', frame: '#0f172a', accent: '#94a3b8' },
+            yellow:  { name: 'Kuning Ind.',    body: '#ca8a04', frame: '#713f12', accent: '#0f172a' },
+            slate:   { name: 'Abu Kontainer',  body: '#475569', frame: '#1e293b', accent: '#38bdf8' }
         };
 
         const DEFAULT_DIMS = {
-            P: 200, L: 80, Tb: 200, Td: 184, overhang: 18,
-            tableH: 82, rackPct: 30, rackW: 64, rackH: 58, rackLevels: 3,
-            overH: 32, overD: 28,
-            counterPct: 10, holeW: 40, holeD: 38
+            P: 200, L: 80, Tb: 200, Td: 184, overhang: 20, overhangBack: 8,
+            tableH: 85, rackPct: 30, rackW: 64, rackH: 54, rackLevels: 3,
+            overH: 32, overD: 26,
+            counterPct: 10, holeW: 40, holeD: 38,
+            sekatH: 10, sekatT: 2
         };
 
         const PRESETS = {
-            mini:    { P: 150, L: 70, Tb: 195, Td: 181, overhang: 15, tableH: 80, rackPct: 30, rackW: 50, rackH: 52, rackLevels: 3, overH: 28, overD: 24, counterPct: 10, holeW: 32, holeD: 32 },
+            compact: { P: 150, L: 70, Tb: 195, Td: 181, overhang: 16, overhangBack: 6, tableH: 80, rackPct: 30, rackW: 50, rackH: 50, rackLevels: 3, overH: 28, overD: 22, counterPct: 10, holeW: 32, holeD: 32, sekatH: 10, sekatT: 2 },
             standar: { ...DEFAULT_DIMS },
-            besar:   { P: 240, L: 90, Tb: 210, Td: 192, overhang: 22, tableH: 85, rackPct: 30, rackW: 78, rackH: 62, rackLevels: 3, overH: 35, overD: 32, counterPct: 10, holeW: 46, holeD: 42 },
-            jumbo:   { P: 300, L: 100, Tb: 220, Td: 200, overhang: 26, tableH: 86, rackPct: 30, rackW: 96, rackH: 66, rackLevels: 4, overH: 38, overD: 36, counterPct: 10, holeW: 54, holeD: 46 }
+            jumbo:   { P: 250, L: 90, Tb: 210, Td: 192, overhang: 24, overhangBack: 10, tableH: 86, rackPct: 30, rackW: 80, rackH: 58, rackLevels: 3, overH: 35, overD: 30, counterPct: 10, holeW: 48, holeD: 42, sekatH: 10, sekatT: 2 }
         };
 
         const state = {
             dims: { ...DEFAULT_DIMS },
             theme: 'navy',
+            // Sekat Pendek 10 cm (BARU)
+            sekatEnabled: true,
+            sekatCoverage: 'full',     // 'full' | 'sides'
+            sekatMat: 'stainless',     // 'stainless' | 'container' | 'black' | 'acrylic'
+            isClosedMode: false,
             // Penutup Depan (Non-Hidrolik)
             canopyTarget: 1.0,
             canopyCur: 1.0,
@@ -401,16 +438,6 @@
             sd2Target: 0.0,
             sd2Cur: 0.0,
             sdMatType: 'corrugated',   // 'corrugated' | 'smooth' | 'louver'
-            // Penutup Sisi Penjual Atas (Geser & Copot 3/4/5)
-            bpCount: 4,
-            // Demo Campuran default: 1 pasang, 1 geser, 2 dicopot bersandar di samping
-            bpPanels: [
-                { slide: 0.0, removed: false },
-                { slide: 0.45, removed: false },
-                { slide: 0.0, removed: true },
-                { slide: 0.0, removed: true },
-                { slide: 0.0, removed: false }
-            ],
             // Tampilan
             showDims: true,
             showGuides: true,
@@ -425,35 +452,37 @@
         // Validasi & clamp agar dimensi selalu aman, valid, dan tidak tumpang tindih
         function sanitizeDims(d) {
             const c = (v, min, max) => Math.max(min, Math.min(max, Math.round(Number(v) || min)));
-            d.P = c(d.P, 120, 350);
-            d.L = c(d.L, 55, 120);
-            d.Tb = c(d.Tb, 170, 250);
-            d.Td = c(d.Td, Math.max(150, d.Tb - 40), Math.min(245, d.Tb - 5));
+            d.P = c(d.P, 120, 300);
+            d.L = c(d.L, 60, 120);
+            d.Tb = c(d.Tb, 180, 240);
+            d.Td = c(d.Td, Math.max(165, d.Tb - 40), Math.min(230, d.Tb - 5));
             d.overhang = c(d.overhang, 0, 40);
-            d.tableH = c(d.tableH, 65, 105);
-            d.rackPct = c(d.rackPct, 15, 55);
+            d.overhangBack = c(d.overhangBack, 0, 25);
+            d.tableH = c(d.tableH, 70, 100);
+            d.rackPct = c(d.rackPct, 15, 50);
 
             const innerW = d.P - 8; // dikurangi 2 tiang 4 cm
-            const maxRackW = Math.min(160, Math.max(30, innerW - 60));
-            d.rackW = c(d.rackW, 30, maxRackW);
+            const maxRackW = Math.min(100, Math.max(40, innerW - 60));
+            d.rackW = c(d.rackW, 40, maxRackW);
 
             d.rackLevels = c(d.rackLevels, 2, 4);
             d.rackH = c(d.rackH, 35, 85);
 
             // Tinggi rak atas di-clamp agar minimal ada celah 10 cm di atas rak kaca
-            const maxOverH = Math.max(18, Math.min(55, (d.Td - 5) - (d.tableH + d.rackH + 10)));
-            d.overH = c(d.overH, 18, maxOverH);
-            // Jika ruang masih sempit, turunkan rackH
+            const maxOverH = Math.max(20, Math.min(50, (d.Td - 5) - (d.tableH + d.rackH + 10)));
+            d.overH = c(d.overH, 20, maxOverH);
             if (d.tableH + d.rackH + 10 + d.overH > d.Td - 5) {
                 d.rackH = Math.max(35, (d.Td - 5) - d.tableH - 10 - d.overH);
             }
-            d.overD = c(d.overD, 18, Math.max(18, Math.min(50, d.L - 22)));
+            d.overD = c(d.overD, 15, Math.max(15, Math.min(40, d.L - 22)));
             d.counterPct = c(d.counterPct, 5, 22);
 
             const sideSpace = (innerW - d.rackW) / 2;
             const maxHoleW = Math.max(24, Math.min(70, Math.floor(sideSpace - 6)));
             d.holeW = c(d.holeW, 24, maxHoleW);
             d.holeD = c(d.holeD, 22, Math.max(22, Math.min(55, d.L - 16)));
+            d.sekatH = c(d.sekatH, 0, 30);
+            d.sekatT = c(d.sekatT, 1, 5);
             return d;
         }
 
@@ -522,8 +551,7 @@
         const dimGroup = new THREE.Group();
         const guideGroup = new THREE.Group();
         const rainGroup = new THREE.Group();
-        const bpPanelsGroup = new THREE.Group();
-        scene.add(cartGroup, dimGroup, guideGroup, rainGroup, bpPanelsGroup);
+        scene.add(cartGroup, dimGroup, guideGroup, rainGroup);
 
         function disposeObject(group) {
             group.traverse((obj) => {
@@ -646,37 +674,9 @@
         let canopyPivot = null, counterPivot = null;
         let sd1Mesh = null, sd2Mesh = null;
         let hookRefs = [], counterBracketRefs = [], flameRefs = [];
-        let bpPanelRefs = [];
         let rainDrops = [], rainRipples = [];
         let labelAnchors = [];
         let maxCanopyAngle = 1.66;
-
-        // Helper target posisi panel penjual atas (geser & copot)
-        function getBackPanelTarget(idx, cfg, count, geo) {
-            const availW = geo.innerW;
-            const pW = (availW / count) + 0.025; // sedikit overlap biar rapat
-            const zBase = -geo.halfL + 0.012 + (idx % 3) * 0.022;
-            const xClosed = -geo.innerW / 2 + (pW / 2) + (availW - pW) * (count > 1 ? idx / (count - 1) : 0);
-            const slideRange = Math.max(0.1, availW - pW);
-            const xSlid = idx < count / 2
-                ? xClosed + cfg.slide * (slideRange * 0.65)
-                : xClosed - cfg.slide * (slideRange * 0.65);
-            const xClamped = Math.max(-geo.innerW / 2 + pW / 2, Math.min(geo.innerW / 2 - pW / 2, xSlid));
-
-            if (!cfg.removed) {
-                return { x: xClamped, y: geo.bpCenterY, z: zBase, rx: 0, ry: 0, rz: 0 };
-            }
-            // Saat dicopot: disandarkan miring rapi di samping kiri luar gerobak
-            const rIdx = state.bpPanels.slice(0, idx).filter(p => p.removed).length;
-            return {
-                x: -geo.halfP - 0.14 - rIdx * 0.055,
-                y: geo.bpH / 2 + 0.01,
-                z: -0.02,
-                rx: 0,
-                ry: Math.PI / 2,
-                rz: -0.10
-            };
-        }
 
         // =====================================================================
         // 4. REBUILD 3D GEROBAK KONTAINER (PARAMETRIK PENUH)
@@ -690,10 +690,9 @@
             disposeObject(dimGroup);
             disposeObject(guideGroup);
             disposeObject(rainGroup);
-            disposeObject(bpPanelsGroup);
             canopyPivot = counterPivot = sd1Mesh = sd2Mesh = null;
             hookRefs = []; counterBracketRefs = []; flameRefs = [];
-            bpPanelRefs = []; rainDrops = []; rainRipples = [];
+            rainDrops = []; rainRipples = [];
             labelAnchors = [];
             document.getElementById('labels-layer').innerHTML = '';
 
@@ -701,6 +700,7 @@
             const P = d.P / 100, L = d.L / 100;
             const Tb = d.Tb / 100, Td = d.Td / 100;
             const ovh = d.overhang / 100;
+            const ovhBack = d.overhangBack / 100;
             const tableH = d.tableH / 100;
             const rackD = L * (d.rackPct / 100);
             const rackW = d.rackW / 100;
@@ -710,7 +710,9 @@
             const counterH = Tb * (d.counterPct / 100);
             const holeW = d.holeW / 100;
             const holeD = d.holeD / 100;
-
+            const sekatH = state.sekatEnabled ? (d.sekatH / 100) : 0;
+            const sekatT = d.sekatT / 100;
+            const sekatActiveFront = (state.sekatEnabled && state.sekatCoverage === 'full' && sekatH > 0.001) ? sekatT : 0;
             const halfP = P / 2, halfL = L / 2;
             const post = 0.04;
             const innerW = P - post * 2;
@@ -730,12 +732,7 @@
             const canopyH = Math.max(0.20, canopyTop - canopyBot);
             maxCanopyAngle = Math.min(1.66, Math.max(1.25, (Math.PI / 2) - roofSlope - 0.08));
 
-            const bpBot = tableH;
-            const bpTop = yRoofBot(-halfL) - 0.03;
-            const bpH = Math.max(0.45, bpTop - bpBot);
-            const bpCenterY = bpBot + bpH / 2;
-
-            lastGeo = { P, L, Tb, Td, ovh, halfP, halfL, innerW, bpH, bpCenterY, canopyH, tableH, rackD, counterH, roofSlope };
+            lastGeo = { P, L, Tb, Td, ovh, halfP, halfL, innerW, canopyH, tableH, rackD, counterH, roofSlope };
 
             // Material
             const theme = THEMES[state.theme];
@@ -815,7 +812,7 @@
             addBox(cartGroup, innerW, 0.018, 0.034, 0, tableH - 0.01, halfL + 0.005, mats.accent);
 
             // --- E. ATAP SPANDEK MIRING KE DEPAN + OVERHANG ---
-            const zB = -halfL - 0.05;
+            const zB = -halfL - ovhBack;
             const zF = halfL + ovh;
             const rLen = Math.hypot(zF - zB, yRoofTop(zB) - yRoofTop(zF));
             const rGrp = new THREE.Group();
@@ -929,8 +926,8 @@
             sd2Mesh.position.set(0, floorTop + 0.012 + sdH / 2, -halfL + 0.009);
             cartGroup.add(sd2Mesh);
 
-            // --- H. RAK KACA TENGAH (DEFAULT 30% + 2–4 TINGKAT) ---
-            const rFrontZ = halfL, rBackZ = halfL - rackD, rCZ = (rFrontZ + rBackZ) / 2;
+            // --- H. RAK KACA TENGAH (DEFAULT 30% + 2–4 TINGKAT, DIMULAI DI BELAKANG SEKAT) ---
+            const rFrontZ = halfL - sekatActiveFront, rBackZ = rFrontZ - rackD, rCZ = (rFrontZ + rBackZ) / 2;
             const rf = 0.014, rx = rackW / 2 - rf / 2;
             [[-rx, rFrontZ - rf/2], [rx, rFrontZ - rf/2], [-rx, rBackZ + rf/2], [rx, rBackZ + rf/2]].forEach(([x, z]) => {
                 addBox(cartGroup, rf, rackH, rf, x, tableH + rackH / 2, z, mats.chrome);
@@ -963,6 +960,61 @@
 
             labelAnchors.push({ text: `Rak ${Math.round(rackD * 100)} cm (${d.rackPct}%)`, pos: new THREE.Vector3(0, tableH + rackH * 0.65, rCZ), color: 'border-sky-400 text-sky-200' });
             labelAnchors.push({ text: `Meja Penjual ${Math.round((L - rackD) * 100)} cm (${100 - d.rackPct}%)`, pos: new THREE.Vector3(0, tableH + 0.08, (-halfL + rBackZ) / 2), color: 'border-emerald-400 text-emerald-200' });
+
+            // --- H2. SEKAT PENDEK 10 CM (TEPAT DI GARIS SAMBUNGAN DEPAN MEJA KERJA) ---
+            if (state.sekatEnabled && sekatH > 0.002) {
+                const sekatZ = halfL - sekatT / 2;
+                let sMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.88, roughness: 0.22 }); // stainless
+                if (state.sekatMat === 'container') {
+                    sMat = mats.body;
+                } else if (state.sekatMat === 'black') {
+                    sMat = new THREE.MeshStandardMaterial({ color: 0x181c24, metalness: 0.65, roughness: 0.42 });
+                } else if (state.sekatMat === 'acrylic') {
+                    sMat = new THREE.MeshPhysicalMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.42, roughness: 0.08, metalness: 0.1, depthWrite: false });
+                }
+
+                const buildSekatSegment = (xCenter, segW) => {
+                    if (segW <= 0.02) return;
+                    // Strip seal karet rapi di dasar meja kerja (zero z-fighting)
+                    addBox(cartGroup, segW, 0.006, sekatT + 0.004, xCenter, tableH + 0.003, sekatZ, mats.rubber);
+                    // Panel sekat solid
+                    const bodyH = Math.max(0.01, sekatH - 0.014);
+                    if (state.sekatMat === 'container') {
+                        createCorrugatedPanel(cartGroup, segW, bodyH, sekatT, xCenter, tableH + 0.006 + bodyH / 2, sekatZ, sMat, 'x');
+                    } else {
+                        addBox(cartGroup, segW, bodyH, sekatT, xCenter, tableH + 0.006 + bodyH / 2, sekatZ, sMat);
+                    }
+                    // Top-cap lis U-channel stainless steel mengilap & tumpul di tepi atas
+                    addBox(cartGroup, segW + 0.006, 0.010, sekatT + 0.008, xCenter, tableH + sekatH - 0.003, sekatZ, mats.chrome);
+                    // End-cap / bracket samping pengikat
+                    [-segW / 2 + 0.006, segW / 2 - 0.006].forEach(ex => {
+                        addBox(cartGroup, 0.012, sekatH, sekatT + 0.006, xCenter + ex, tableH + sekatH / 2, sekatZ, mats.darkSteel);
+                    });
+                };
+
+                if (state.sekatCoverage === 'full') {
+                    buildSekatSegment(0, innerW);
+                } else {
+                    const sideSegW = Math.max(0.02, (innerW - rackW) / 2);
+                    buildSekatSegment(-(rackW / 2 + sideSegW / 2), sideSegW);
+                    buildSekatSegment( (rackW / 2 + sideSegW / 2), sideSegW);
+                }
+
+                // Garis dimensi CAD vertikal Cyan khusus Sekat Pendek
+                const dimX = innerW / 2 + 0.075;
+                addDimLine(
+                    new THREE.Vector3(dimX, tableH, halfL + 0.04),
+                    new THREE.Vector3(dimX, tableH + sekatH, halfL + 0.04),
+                    `Sekat ${d.sekatH} cm`,
+                    0x22d3ee,
+                    '#22d3ee'
+                );
+                labelAnchors.push({
+                    text: `Sekat ${d.sekatH} cm`,
+                    pos: new THREE.Vector3(innerW * 0.28, tableH + sekatH + 0.06, halfL + 0.02),
+                    color: 'border-cyan-400 text-cyan-200'
+                });
+            }
 
             // --- I. RAK ATAS (OVERHEAD SHELF — TERTUTUP DEPAN, TERBUKA BELAKANG) ---
             const ozFront = halfL - 0.01, ozBack = ozFront - overD, ozMid = (ozFront + ozBack) / 2;
@@ -1045,21 +1097,7 @@
                 }
             });
 
-            // --- K. PENUTUP SISI PENJUAL ATAS (3 / 4 / 5 PANEL GESER & COPOT) ---
-            addBox(cartGroup, innerW, 0.044, 0.082, 0, bpTop + 0.018, -halfL + 0.036, mats.darkSteel);
-            addBox(cartGroup, innerW, 0.022, 0.082, 0, bpBot + 0.011, -halfL + 0.036, mats.darkSteel);
-            addBox(cartGroup, 0.36, 0.026, Math.min(0.76, L), -halfP - 0.20, 0.013, -0.02, mats.wood);
-
-            const pW = (innerW / state.bpCount) + 0.025;
-            for (let i = 0; i < state.bpCount; i++) {
-                const cfg = state.bpPanels[i];
-                const tgt = getBackPanelTarget(i, cfg, state.bpCount, lastGeo);
-                const panel = createSolidPanel(pW, bpH, 0.018, 'corrugated', mats, -0.15);
-                panel.position.set(tgt.x, tgt.y, tgt.z);
-                panel.rotation.set(tgt.rx, tgt.ry, tgt.rz);
-                bpPanelsGroup.add(panel);
-                bpPanelRefs.push({ mesh: panel, idx: i });
-            }
+            // --- K. SISI PENJUAL ATAS DIBIARKAN TERBUKA PENUH (TANPA PENUTUP & REL) ---
 
             // --- L. GARIS DIMENSI 3D CAD KUNING ---
             addDimLine(new THREE.Vector3(-halfP, 0.02, -halfL - 0.32), new THREE.Vector3(halfP, 0.02, -halfL - 0.32), `P: ${d.P} cm`);
@@ -1150,21 +1188,26 @@
         // 5. BUILDER UI TAB DIMENSI, RINGKASAN TUKANG & KONTROL PANEL
         // =====================================================================
         const DIM_DEFS = {
+            sekat: [
+                { key: 'sekatH', label: 'Tinggi Sekat Pendek', min: 0, max: 30, unit: 'cm' },
+                { key: 'sekatT', label: 'Tebal Sekat Pendek', min: 1, max: 5, unit: 'cm' }
+            ],
             main: [
-                { key: 'P', label: 'Panjang Gerobak (P)', min: 120, max: 350, unit: 'cm' },
-                { key: 'L', label: 'Lebar / Kedalaman (L)', min: 55, max: 120, unit: 'cm' },
-                { key: 'Tb', label: 'Tinggi Belakang (Tb)', min: 170, max: 250, unit: 'cm' },
-                { key: 'Td', label: 'Tinggi Depan (Td)', min: 150, max: 245, unit: 'cm' },
-                { key: 'overhang', label: 'Overhang Atap Depan', min: 0, max: 40, unit: 'cm' }
+                { key: 'P', label: 'Panjang Gerobak (P)', min: 120, max: 300, unit: 'cm' },
+                { key: 'L', label: 'Lebar / Kedalaman (L)', min: 60, max: 120, unit: 'cm' },
+                { key: 'Tb', label: 'Tinggi Belakang (Tb)', min: 180, max: 240, unit: 'cm' },
+                { key: 'Td', label: 'Tinggi Depan (Td)', min: 165, max: 230, unit: 'cm' },
+                { key: 'overhang', label: 'Overhang Atap Depan', min: 0, max: 40, unit: 'cm' },
+                { key: 'overhangBack', label: 'Overhang Atap Belakang', min: 0, max: 25, unit: 'cm' }
             ],
             rack: [
-                { key: 'tableH', label: 'Tinggi Meja Kerja', min: 65, max: 105, unit: 'cm' },
-                { key: 'rackPct', label: 'Kedalaman Rak Kaca', min: 15, max: 55, unit: '%' },
-                { key: 'rackW', label: 'Lebar Rak Kaca', min: 30, max: 160, unit: 'cm' },
+                { key: 'tableH', label: 'Tinggi Meja Kerja', min: 70, max: 100, unit: 'cm' },
+                { key: 'rackPct', label: 'Kedalaman Rak Kaca', min: 15, max: 50, unit: '%' },
+                { key: 'rackW', label: 'Lebar Rak Kaca', min: 40, max: 100, unit: 'cm' },
                 { key: 'rackH', label: 'Tinggi Rak Kaca', min: 35, max: 85, unit: 'cm' },
                 { key: 'rackLevels', label: 'Jumlah Tingkat Rak Kaca', min: 2, max: 4, unit: 'tk' },
-                { key: 'overH', label: 'Tinggi Rak Atas', min: 18, max: 55, unit: 'cm' },
-                { key: 'overD', label: 'Kedalaman Rak Atas', min: 18, max: 50, unit: 'cm' }
+                { key: 'overH', label: 'Tinggi Rak Atas', min: 20, max: 50, unit: 'cm' },
+                { key: 'overD', label: 'Kedalaman Rak Atas', min: 15, max: 40, unit: 'cm' }
             ],
             stove: [
                 { key: 'counterPct', label: 'Meja Pelanggan (% Tb)', min: 5, max: 22, unit: '%' },
@@ -1175,8 +1218,9 @@
 
         const dimInputs = {};
         function buildDimControls() {
-            ['main', 'rack', 'stove'].forEach(grpKey => {
+            ['sekat', 'main', 'rack', 'stove'].forEach(grpKey => {
                 const host = document.getElementById(`dims-group-${grpKey}`);
+                if (!host) return;
                 host.innerHTML = '';
                 DIM_DEFS[grpKey].forEach(def => {
                     const wrap = document.createElement('div');
@@ -1232,13 +1276,18 @@
             const cCm = Math.round(d.Tb * d.counterPct / 100);
             const innerW = d.P - 8;
             const canopyCm = Math.round(lastGeo ? lastGeo.canopyH * 100 : 0);
-            const bpWCm = Math.round((innerW / state.bpCount) + 2.5);
             const sdWCm = Math.round((innerW / 2) + 2);
 
             document.getElementById('hud-dims').textContent = `${d.P}×${d.L}×${d.Tb} cm`;
             document.getElementById('hud-slope').textContent = `Atap ${deg}°`;
+            document.getElementById('hud-sekat').textContent = state.sekatEnabled ? `Sekat ${d.sekatH} cm` : 'Sekat Nonaktif';
             document.getElementById('live-rack-split').textContent = `Rak Kaca: ${rCm} cm (${d.rackPct}%) | Meja Penjual: ${sCm} cm (${100 - d.rackPct}%)`;
             document.getElementById('live-counter-cm').textContent = `Tinggi Meja Pelanggan: ${cCm} cm (${d.counterPct}% dari Tb)`;
+
+            const sekatLen = state.sekatCoverage === 'full' ? innerW : Math.max(0, innerW - d.rackW);
+            const sekatDesc = state.sekatEnabled
+                ? `${d.sekatH} cm × ${sekatLen} cm (tebal ${d.sekatT} cm, ${state.sekatCoverage === 'full' ? 'Full' : 'Kiri/Kanan'})`
+                : 'Nonaktif';
 
             document.getElementById('summary-card').innerHTML = `
                 <div>Luar (P×L×Tb): <b class="text-sky-300">${d.P}×${d.L}×${d.Tb}</b></div>
@@ -1247,32 +1296,9 @@
                 <div>Bukaan Depan: <b class="text-white">${innerW} cm</b></div>
                 <div>T. Kanopi: <b class="text-amber-300">${canopyCm} cm</b></div>
                 <div>Pintu Kompor: <b class="text-white">${sdWCm} cm (×2)</b></div>
-                <div class="col-span-2">Panel Penjual Atas: <b class="text-sky-300">${bpWCm} cm (×${state.bpCount} panel)</b></div>
+                <div class="col-span-2">Sisi Penjual Atas: <b class="text-emerald-300">Terbuka penuh (tanpa penutup)</b></div>
+                <div class="col-span-2 text-cyan-200">Sekat Pendek Meja Pelanggan: <b>${sekatDesc}</b></div>
             `;
-        }
-
-        function renderBackPanelControls() {
-            const list = document.getElementById('bp-controls-list');
-            list.innerHTML = '';
-            for (let i = 0; i < state.bpCount; i++) {
-                const p = state.bpPanels[i];
-                const row = document.createElement('div');
-                row.className = 'flex items-center gap-1.5 text-[10px]';
-                const lbl = document.createElement('span');
-                lbl.className = 'font-bold text-slate-300 w-7 shrink-0';
-                lbl.textContent = `P${i + 1}`;
-                const rng = document.createElement('input');
-                rng.type = 'range'; rng.min = 0; rng.max = 100; rng.value = Math.round(p.slide * 100);
-                rng.disabled = p.removed;
-                rng.className = 'flex-1';
-                rng.addEventListener('input', e => { p.slide = Number(e.target.value) / 100; });
-                const btn = document.createElement('button');
-                btn.className = `px-2 py-1 rounded font-bold text-[9px] w-14 shrink-0 transition ${p.removed ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500/85 text-white'}`;
-                btn.textContent = p.removed ? 'Pasang' : 'Copot';
-                btn.addEventListener('click', () => { p.removed = !p.removed; renderBackPanelControls(); });
-                row.append(lbl, rng, btn);
-                list.appendChild(row);
-            }
         }
 
         // Salin Spek ke Clipboard (memakai execCommand agar aman di iFrame)
@@ -1285,15 +1311,16 @@
                 'SPESIFIKASI GEROBAK KONTAINER MAKANAN',
                 `• Ukuran Luar (P×L×Tb): ${d.P} × ${d.L} × ${d.Tb} cm`,
                 `• Tinggi Depan (Td): ${d.Td} cm (Miring ${drop} cm / ${deg}°)`,
-                `• Overhang Atap Depan: ${d.overhang} cm`,
+                `• Overhang Atap: Depan ${d.overhang} cm, Belakang ${d.overhangBack} cm`,
                 `• Tinggi Meja Kerja: ${d.tableH} cm`,
+                `• Sekat Pendek Meja Pelanggan: ${state.sekatEnabled ? `${d.sekatH} cm × ${state.sekatCoverage === 'full' ? (d.P - 8) : (d.P - 8 - d.rackW)} cm (tebal ${d.sekatT} cm, ${state.sekatCoverage === 'full' ? 'Full' : 'Kiri & Kanan Rak'})` : 'Nonaktif'}`,
                 `• Rak Kaca Tengah: ${d.rackW}×${rCm}×${d.rackH} cm (${d.rackLevels} tingkat, ${d.rackPct}%)`,
                 `• Meja Penjual Belakang: ${d.L - rCm} cm (${100 - d.rackPct}%)`,
                 `• Rak Atas (Overhead): Tinggi ${d.overH} cm, Kedalaman ${d.overD} cm`,
                 `• Meja Pelanggan Lipat: ${Math.round(d.Tb * d.counterPct / 100)} cm (${d.counterPct}% Tb)`,
                 `• Lubang Kompor (×2): ${d.holeW} × ${d.holeD} cm`,
                 `• Pintu Geser Kompor: 2 daun padat non-kaca (rel ganda)`,
-                `• Penutup Penjual Atas: ${state.bpCount} panel geser & copot`
+                `• Sisi Penjual Atas: Terbuka penuh (tanpa penutup)`
             ].join('\n');
             const ta = document.createElement('textarea');
             ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
@@ -1373,32 +1400,7 @@
             });
         });
 
-        document.querySelectorAll('.bpcount-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                state.bpCount = Number(btn.dataset.bpcount);
-                document.querySelectorAll('.bpcount-btn').forEach(b => { b.classList.remove('bg-sky-500', 'text-white'); b.classList.add('bg-slate-700', 'text-slate-300'); });
-                btn.classList.add('bg-sky-500', 'text-white'); btn.classList.remove('bg-slate-700', 'text-slate-300');
-                renderBackPanelControls();
-                rebuildCart();
-            });
-        });
-        document.getElementById('btn-bp-demo').addEventListener('click', () => {
-            state.bpPanels.forEach((p, i) => {
-                p.removed = i >= 2;
-                p.slide = i === 1 ? 0.45 : 0.0;
-            });
-            renderBackPanelControls();
-        });
-        document.getElementById('btn-bp-all-on').addEventListener('click', () => {
-            state.bpPanels.forEach(p => { p.removed = false; p.slide = 0.0; });
-            renderBackPanelControls();
-        });
-        document.getElementById('btn-bp-all-off').addEventListener('click', () => {
-            state.bpPanels.forEach(p => { p.removed = true; p.slide = 0.0; });
-            renderBackPanelControls();
-        });
-
-        // Tema Warna & Toggle
+        // Tema Warna Kontainer
         document.querySelectorAll('.theme-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 state.theme = btn.dataset.theme;
@@ -1408,26 +1410,64 @@
             });
         });
 
-        const bindChk = (id, key, cb) => {
-            document.getElementById(id).addEventListener('change', e => {
-                state[key] = e.target.checked;
-                if (cb) cb(state[key]); else rebuildCart();
-            });
-        };
-        bindChk('chk-dims', 'showDims');
-        bindChk('chk-guides', 'showGuides');
-        bindChk('chk-labels', 'showLabels', (on) => {
-            labelAnchors.forEach(a => { if (a.el) a.el.style.display = on ? 'block' : 'none'; });
+        // Toggle Visual & Simulasi
+        document.getElementById('chk-dims').addEventListener('change', e => { state.showDims = e.target.checked; rebuildCart(); });
+        document.getElementById('chk-guides').addEventListener('change', e => { state.showGuides = e.target.checked; rebuildCart(); });
+        document.getElementById('chk-labels').addEventListener('change', e => {
+            state.showLabels = e.target.checked;
+            labelAnchors.forEach(a => { if (a.el) a.el.style.display = state.showLabels ? 'block' : 'none'; });
         });
-        bindChk('chk-xray', 'xray');
-        bindChk('chk-flame-led', 'flameLedOn');
-        bindChk('chk-items', 'showItems');
-        bindChk('chk-rain', 'showRain', (on) => {
-            const c = on ? 0x0b1220 : 0x131d31;
-            scene.background.setHex(c); scene.fog.color.setHex(c);
+        document.getElementById('chk-xray').addEventListener('change', e => { state.xray = e.target.checked; rebuildCart(); });
+        document.getElementById('chk-flame-led').addEventListener('change', e => { state.flameLedOn = e.target.checked; rebuildCart(); });
+        document.getElementById('chk-items').addEventListener('change', e => { state.showItems = e.target.checked; rebuildCart(); });
+        document.getElementById('chk-rain').addEventListener('change', e => { state.showRain = e.target.checked; rebuildCart(); });
+        document.getElementById('chk-rotate').addEventListener('change', e => { state.autoRotate = controls.autoRotate = e.target.checked; });
+
+        // Sekat Pendek Controls
+        document.getElementById('chk-sekat-on').addEventListener('change', e => {
+            state.sekatEnabled = e.target.checked;
             rebuildCart();
         });
-        bindChk('chk-rotate', 'autoRotate', (on) => { controls.autoRotate = on; });
+        document.querySelectorAll('.sekatcov-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.sekatCoverage = btn.dataset.sekatcov;
+                document.querySelectorAll('.sekatcov-btn').forEach(b => {
+                    b.classList.remove('bg-cyan-500', 'text-slate-950', 'font-bold');
+                    b.classList.add('bg-slate-800', 'text-slate-300', 'font-semibold');
+                });
+                btn.classList.add('bg-cyan-500', 'text-slate-950', 'font-bold');
+                btn.classList.remove('bg-slate-800', 'text-slate-300', 'font-semibold');
+                rebuildCart();
+            });
+        });
+        document.getElementById('sel-sekat-mat').addEventListener('change', e => {
+            state.sekatMat = e.target.value;
+            rebuildCart();
+        });
+
+        // Simulasi Tutup Rapat / Mode Jualan
+        function toggleSimulationMode() {
+            state.isClosedMode = !state.isClosedMode;
+            const btnBar = document.getElementById('btn-sim-mode');
+            const btnTab = document.getElementById('btn-toggle-all-close');
+            if (state.isClosedMode) {
+                setCanopy(0);
+                state.counterOpen = false;
+                document.getElementById('chk-counter-open').checked = false;
+                setSD1(0); setSD2(0);
+                btnBar.textContent = 'Simulasi Mode Jualan';
+                btnTab.textContent = 'Simulasi Mode Jualan';
+            } else {
+                setCanopy(100);
+                state.counterOpen = true;
+                document.getElementById('chk-counter-open').checked = true;
+                setSD1(100); setSD2(0);
+                btnBar.textContent = 'Simulasi Tutup Rapat';
+                btnTab.textContent = 'Simulasi Tutup Rapat Total';
+            }
+        }
+        document.getElementById('btn-sim-mode').addEventListener('click', toggleSimulationMode);
+        document.getElementById('btn-toggle-all-close').addEventListener('click', toggleSimulationMode);
 
         // Panel Lipat (Default TERBUKA di desktop)
         const rightPanel = document.getElementById('right-panel');
@@ -1444,6 +1484,7 @@
         let targetCam = null, targetLook = null;
         const camPresets = {
             front34:  { pos: [2.8, 1.85,  3.25], target: [-0.08, 0.98, 0.0] },
+            sekat:    { pos: [1.42, 1.16, 1.38], target: [0.32,  0.90, 0.40] },
             back34:   { pos: [-2.7, 1.65, -3.2], target: [-0.15, 0.98, -0.05] },
             front:    { pos: [0.0, 1.25,  3.6],  target: [0.0,   1.02, 0.0] },
             side:     { pos: [3.85, 1.25, 0.0],  target: [0.0,   1.0,  0.0] },
@@ -1487,18 +1528,6 @@
             if (Math.abs(state.sd1Target - state.sd1Cur) > 0.001) { state.sd1Cur += (state.sd1Target - state.sd1Cur) * 0.12; moved = true; }
             if (Math.abs(state.sd2Target - state.sd2Cur) > 0.001) { state.sd2Cur += (state.sd2Target - state.sd2Cur) * 0.12; moved = true; }
             if (moved) updateKinematics();
-
-            if (lastGeo) {
-                bpPanelRefs.forEach(ref => {
-                    const cfg = state.bpPanels[ref.idx];
-                    const tgt = getBackPanelTarget(ref.idx, cfg, state.bpCount, lastGeo);
-                    ref.mesh.position.x += (tgt.x - ref.mesh.position.x) * 0.10;
-                    ref.mesh.position.y += (tgt.y - ref.mesh.position.y) * 0.10;
-                    ref.mesh.position.z += (tgt.z - ref.mesh.position.z) * 0.10;
-                    ref.mesh.rotation.y += (tgt.ry - ref.mesh.rotation.y) * 0.10;
-                    ref.mesh.rotation.z += (tgt.rz - ref.mesh.rotation.z) * 0.10;
-                });
-            }
 
             flameRefs.forEach((f, idx) => {
                 const s = 1 + Math.sin(t * 5.0 + idx * 2.0) * 0.08;
@@ -1546,7 +1575,6 @@
 
         // Jalankan inisialisasi awal
         buildDimControls();
-        renderBackPanelControls();
         rebuildCart();
         animate();
     })();
